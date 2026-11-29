@@ -1,18 +1,19 @@
 interface ChenxiEmblemProps {
   size?: number;
-  variant?: "dark" | "light";
+  variant?: "warm" | "dark" | "light";
   className?: string;
 }
 
 /**
  * Contemporary Oriental curatorial emblem for 昆明市官渡区晨希公益服务中心.
  * Depicts morning sun rising over a warm community bowl framed within a fine botanical ring,
- * harmonized with Elonga's Warm Editorial Studio palette (#1B4D3E pine + #B85D3B terracotta).
+ * harmonized with sunlit watercolor persimmon terracotta and olive-pine editorial tones.
  */
-export function ChenxiEmblem({ size = 28, variant = "dark", className = "" }: ChenxiEmblemProps) {
-  const primaryStroke = variant === "dark" ? "#1B4D3E" : "#FCFBF8";
-  const ringOpacity = variant === "dark" ? "0.24" : "0.26";
-  const accentColor = variant === "dark" ? "#B85D3B" : "#E08E68";
+export function ChenxiEmblem({ size = 28, variant = "warm", className = "" }: ChenxiEmblemProps) {
+  const primaryStroke =
+    variant === "light" ? "#FFF9F0" : variant === "dark" ? "#1B4D3E" : "#3E5640";
+  const ringOpacity = variant === "light" ? "0.28" : "0.26";
+  const accentColor = variant === "light" ? "#EDA06B" : variant === "dark" ? "#B85D3B" : "#C2542D";
 
   return (
     <svg

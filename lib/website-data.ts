@@ -43,6 +43,25 @@ export interface HeroMetricFact {
   monospace?: boolean;
 }
 
+export interface WebsiteHeroMedia {
+  src: string;
+  alt: string;
+  caption: string;
+  width: number;
+  height: number;
+  blurDataURL: string;
+}
+
+export const WEBSITE_HERO_MEDIA: WebsiteHeroMedia = {
+  src: "/images/chenxi-canteen-hero.webp",
+  alt: "晨光洒满社区老年幸福食堂：身着暖橙色马甲的志愿者俯身与微笑的长者亲切交流，餐桌上摆着热腾腾的饭菜",
+  caption: "晨光里的社区幸福食堂 · 暖橙相伴，一餐热饭",
+  width: 1024,
+  height: 576,
+  blurDataURL:
+    "data:image/webp;base64,UklGRqAAAABXRUJQVlA4IJQAAABwBACdASoYAA4APtFUo0uoJKMhsAgBABoJaACdACHgb4V1nrkbcZeASD8W6AD+7g135TMFPo7ttS+N2t1fgISghfugr7UgI48oy7Dk3XsB5N9fJQ4bB6VlL6t0KRAaydwitLkXx1PyDFY43Q+5DC/zchIZIorWxrdmIA7n4JI5yd3BEvjt62bZIgGDof8cgOVcAAAA",
+};
+
 export const CHENXI_ORG = {
   fullName: "昆明市官渡区晨希公益服务中心",
   shortName: "晨希公益",

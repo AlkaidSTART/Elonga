@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CHENXI_ORG,
@@ -7,6 +9,7 @@ import {
   NAV_ITEMS,
   REGISTRY_ROWS,
   SERVICE_DOMAINS,
+  WEBSITE_HERO_MEDIA,
   buildAmapSearchHref,
   buildSmsHref,
   buildTelHref,
@@ -48,10 +51,20 @@ describe("website-data", () => {
     expect(SERVICE_DOMAINS.every((domain) => domain.motto.length > 0)).toBe(true);
   });
 
-  it("provides clean navigation and factual keynote hero metrics", () => {
+  it("provides clean navigation, factual keynote hero metrics, and an existing hero illustration asset", () => {
     expect(NAV_ITEMS.map((item) => item.label)).toEqual(["行动", "领域", "档案", "联系"]);
     expect(HERO_METRICS).toHaveLength(3);
     expect(HERO_METRICS[0]?.value).toBe("2024.05");
+
+    expect(WEBSITE_HERO_MEDIA.src).toBe("/images/chenxi-canteen-hero.webp");
+    expect(WEBSITE_HERO_MEDIA.width).toBe(1024);
+    expect(WEBSITE_HERO_MEDIA.height).toBe(576);
+    expect(WEBSITE_HERO_MEDIA.alt).toContain("幸福食堂");
+    expect(WEBSITE_HERO_MEDIA.caption.length).toBeGreaterThan(0);
+    expect(WEBSITE_HERO_MEDIA.blurDataURL.startsWith("data:image/webp;base64,")).toBe(true);
+
+    const diskPath = path.join(process.cwd(), "public", WEBSITE_HERO_MEDIA.src.replace(/^\//, ""));
+    expect(existsSync(diskPath)).toBe(true);
   });
 
   it("includes all nine institutional registry rows for the 3x3 spec grid", () => {
