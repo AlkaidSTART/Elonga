@@ -3,7 +3,7 @@ import {
   CHENXI_ORG,
   CONTACT_TOPICS,
   ELDERLY_CANTEEN_STORY,
-  HERO_INDEX_FACTS,
+  HERO_METRICS,
   NAV_ITEMS,
   REGISTRY_ROWS,
   SERVICE_DOMAINS,
@@ -48,14 +48,15 @@ describe("website-data", () => {
     expect(SERVICE_DOMAINS.every((domain) => domain.motto.length > 0)).toBe(true);
   });
 
-  it("provides curatorial chapter navigation and factual hero index metadata", () => {
-    expect(NAV_ITEMS.map((item) => item.chapter)).toEqual(["壹", "贰", "叁", "肆"]);
-    expect(HERO_INDEX_FACTS).toHaveLength(3);
-    expect(HERO_INDEX_FACTS.map((fact) => fact.value)).toContain("官渡区民政局");
+  it("provides clean navigation and factual keynote hero metrics", () => {
+    expect(NAV_ITEMS.map((item) => item.label)).toEqual(["行动", "领域", "档案", "联系"]);
+    expect(HERO_METRICS).toHaveLength(3);
+    expect(HERO_METRICS[0]?.value).toBe("2024.05");
   });
 
-  it("includes all core institutional registry rows", () => {
+  it("includes all nine institutional registry rows for the 3x3 spec grid", () => {
     const keys = REGISTRY_ROWS.map((row) => row.key);
+    expect(keys).toHaveLength(9);
     expect(keys).toEqual(
       expect.arrayContaining([
         "fullName",
