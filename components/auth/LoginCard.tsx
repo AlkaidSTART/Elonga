@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
   Check,
   Eye,
@@ -12,24 +14,14 @@ import {
   Loader2,
   Lock,
   Mail,
-  Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
-import { getSafeRedirectPath, performHardAuthNavigation } from "@/lib/auth/client-navigation";
+import {
+  PUBLIC_HOME_PATH,
+  getSafeRedirectPath,
+  performHardAuthNavigation,
+} from "@/lib/auth/client-navigation";
 import { clearWorkspaceBootPending, markWorkspaceBootPending } from "@/lib/auth/workspace-boot";
-
-const DEMO_ACCOUNTS = [
-  {
-    role: "管理员",
-    account: "admin@elonga.cn",
-    password: "elonga2026",
-  },
-  {
-    role: "内容运营",
-    account: "editor@elonga.cn",
-    password: "editor2026",
-  },
-] as const;
 
 export function LoginCard() {
   const searchParams = useSearchParams();
@@ -101,12 +93,6 @@ export function LoginCard() {
     }
   };
 
-  const applyDemoAccount = (demoAccount: string, demoPassword: string) => {
-    setAccount(demoAccount);
-    setPassword(demoPassword);
-    setError(null);
-  };
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -114,16 +100,26 @@ export function LoginCard() {
       transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
       className="w-full"
     >
-      {/* Brand Eyebrow */}
-      <div className="mb-6 flex items-center gap-2.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E5DFD3] bg-white/80 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
-          <BrandLogo size={18} />
+      {/* Brand Eyebrow & Public Home Link */}
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#E5DFD3] bg-white/80 shadow-[0_1px_2px_rgba(24,24,22,0.04)]">
+            <BrandLogo size={18} />
+          </div>
+          <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-[#57534E]">
+            <span>Elonga</span>
+            <span className="h-1 w-1 rounded-full bg-[#B85D3B]" />
+            <span className="text-[#8C857B]">内容创作台</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-[#57534E]">
-          <span>Elonga</span>
-          <span className="h-1 w-1 rounded-full bg-[#B85D3B]" />
-          <span className="text-[#8C857B]">内容创作台</span>
-        </div>
+        <Link
+          href={PUBLIC_HOME_PATH}
+          prefetch={false}
+          className="inline-flex items-center gap-1 text-xs text-[#78716C] transition-colors hover:text-[#1B4D3E]"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>返回官网</span>
+        </Link>
       </div>
 
       {/* Heading */}
@@ -256,57 +252,6 @@ export function LoginCard() {
         </button>
       </form>
 
-      {/* Quick Demo Fill Cards */}
-      <div className="mt-8">
-        <div className="mb-3 flex items-center gap-2.5">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#8C857B]">
-            <Sparkles className="h-3 w-3 text-[#B85D3B]" />
-            演示账号快捷填充
-          </span>
-          <span className="h-px flex-1 bg-[#E5DFD3]" />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2.5">
-          {DEMO_ACCOUNTS.map((demo) => {
-            const isSelected = account === demo.account;
-            return (
-              <button
-                key={demo.account}
-                type="button"
-                disabled={submitting}
-                onClick={() => applyDemoAccount(demo.account, demo.password)}
-                className={`group relative flex cursor-pointer flex-col items-start rounded-xl border p-3 text-left transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
-                  isSelected
-                    ? "border-[#1B4D3E]/45 bg-[#E9F0ED]/70 shadow-[0_2px_8px_-2px_rgba(27,77,62,0.12)]"
-                    : "border-[#E5DFD3] bg-white/55 hover:-translate-y-0.5 hover:border-[#CFC8BA] hover:bg-white/95 hover:shadow-[0_4px_12px_-4px_rgba(24,24,22,0.08)]"
-                }`}
-              >
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span
-                    className={`text-xs font-medium transition-colors ${
-                      isSelected ? "text-[#1B4D3E]" : "text-[#181816] group-hover:text-[#1B4D3E]"
-                    }`}
-                  >
-                    {demo.role}
-                  </span>
-                  <span
-                    className={`flex h-4 w-4 items-center justify-center rounded-full transition-all ${
-                      isSelected
-                        ? "bg-[#1B4D3E] text-white"
-                        : "bg-[#EFECE4] text-transparent group-hover:bg-[#E9F0ED] group-hover:text-[#1B4D3E]"
-                    }`}
-                  >
-                    <Check className="h-2.5 w-2.5 stroke-[3]" />
-                  </span>
-                </div>
-                <span className="mt-1.5 w-full truncate font-mono text-[11px] text-[#8C857B]">
-                  {demo.account}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
       {/* Full-screen Warm Editorial Studio Transition Overlay (First-Login -> Workspace) */}
       <AnimatePresence>
         {enteringWorkspace && (

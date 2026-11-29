@@ -1,19 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
-import { getSafeRedirectPath, performHardAuthNavigation } from "@/lib/auth/client-navigation";
+import {
+  DEFAULT_WORKSPACE_PATH,
+  getSafeRedirectPath,
+  performHardAuthNavigation,
+  performWorkspaceEntryNavigation,
+} from "@/lib/auth/client-navigation";
 
 describe("getSafeRedirectPath", () => {
-  it("falls back to root for empty, external, protocol-relative, or login paths", () => {
-    expect(getSafeRedirectPath(null)).toBe("/");
-    expect(getSafeRedirectPath(undefined)).toBe("/");
-    expect(getSafeRedirectPath("")).toBe("/");
-    expect(getSafeRedirectPath("https://evil.example.com")).toBe("/");
-    expect(getSafeRedirectPath("//evil.example.com")).toBe("/");
-    expect(getSafeRedirectPath("/login")).toBe("/");
-    expect(getSafeRedirectPath("/login?redirect=/profile")).toBe("/");
+  it("falls back to workspace dashboard for empty, root, external, protocol-relative, or login paths", () => {
+    expect(getSafeRedirectPath(null)).toBe(DEFAULT_WORKSPACE_PATH);
+    expect(getSafeRedirectPath(undefined)).toBe(DEFAULT_WORKSPACE_PATH);
+    expect(getSafeRedirectPath("")).toBe(DEFAULT_WORKSPACE_PATH);
+    expect(getSafeRedirectPath("/")).toBe(DEFAULT_WORKSPACE_PATH);
+    expect(getSafeRedirectPath("/?from=home")).toBe(DEFAULT_WORKSPACE_PATH);
+    expect(getSafeRedirectPath("/#about")).toBe(DEFAULT_WORKSPACE_PATH);
+    expect(getSafeRedirectPath("https://evil.example.com")).toBe(DEFAULT_WORKSPACE_PATH);
+    expect(getSafeRedirectPath("//evil.example.com")).toBe(DEFAULT_WORKSPACE_PATH);
+    expect(getSafeRedirectPath("/login")).toBe(DEFAULT_WORKSPACE_PATH);
+    expect(getSafeRedirectPath("/login?redirect=/profile")).toBe(DEFAULT_WORKSPACE_PATH);
   });
 
-  it("preserves safe in-app redirect paths", () => {
-    expect(getSafeRedirectPath("/")).toBe("/");
+  it("preserves safe in-app workspace redirect paths", () => {
+    expect(getSafeRedirectPath("/dashboard")).toBe("/dashboard");
     expect(getSafeRedirectPath("/profile")).toBe("/profile");
     expect(getSafeRedirectPath("/workflow?tab=draft")).toBe("/workflow?tab=draft");
   });
@@ -36,5 +44,22 @@ describe("performHardAuthNavigation", () => {
 
     performHardAuthNavigation("//evil.example.com", { replace });
     expect(replace).toHaveBeenCalledWith("/login");
+  });
+});
+
+describe("performWorkspaceEntryNavigation", () => {
+  it("calls location.assign with the default workspace path", () => {
+    const assign = vi.fn();
+    performWorkspaceEntryNavigation(undefined, { assign });
+    expect(assign).toHaveBeenCalledWith(DEFAULT_WORKSPACE_PATH);
+  });
+
+  it("sanitizes unsafe workspace entry targets back to the default dashboard", () => {
+    const assign = vi.fn();
+    performWorkspaceEntryNavigation("https://evil.example.com", { assign });
+    expect(assign).toHaveBeenCalledWith(DEFAULT_WORKSPACE_PATH);
+
+    performWorkspaceEntryNavigation("/", { assign });
+    expect(assign).toHaveBeenCalledWith(DEFAULT_WORKSPACE_PATH);
   });
 });

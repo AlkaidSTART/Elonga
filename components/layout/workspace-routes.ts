@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { WorkspaceViewFallback } from "@/components/layout/WorkspaceViewFallback";
 import { OverviewWorkspace } from "@/components/overview/OverviewWorkspace";
+import { DEFAULT_WORKSPACE_PATH } from "@/lib/auth/client-navigation";
 
 const ActivityWorkspace = dynamic(
   () => import("@/components/activity/ActivityWorkspace").then((mod) => mod.ActivityWorkspace),
@@ -98,7 +99,7 @@ export interface WorkspaceRouteConfig {
 
 export const WORKSPACE_ROUTES: readonly WorkspaceRouteConfig[] = [
   {
-    href: "/",
+    href: DEFAULT_WORKSPACE_PATH,
     label: "工作台概览",
     group: "总览",
     icon: LayoutDashboard,
@@ -194,7 +195,7 @@ export function isWorkspaceRouteActive(
   route: Pick<WorkspaceRouteConfig, "href" | "matchExact">,
 ): boolean {
   const normalized = normalizePathname(pathname);
-  if (route.matchExact || route.href === "/") {
+  if (route.matchExact || route.href === DEFAULT_WORKSPACE_PATH) {
     return normalized === route.href;
   }
   return normalized === route.href || normalized.startsWith(`${route.href}/`);

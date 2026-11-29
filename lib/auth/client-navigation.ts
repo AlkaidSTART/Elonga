@@ -1,6 +1,17 @@
+export const PUBLIC_HOME_PATH = "/";
+export const DEFAULT_WORKSPACE_PATH = "/dashboard";
+
 export function getSafeRedirectPath(raw: string | null | undefined): string {
-  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/login")) {
-    return "/";
+  if (
+    !raw ||
+    !raw.startsWith("/") ||
+    raw.startsWith("//") ||
+    raw === PUBLIC_HOME_PATH ||
+    raw.startsWith("/?") ||
+    raw.startsWith("/#") ||
+    raw.startsWith("/login")
+  ) {
+    return DEFAULT_WORKSPACE_PATH;
   }
   return raw;
 }
@@ -24,5 +35,26 @@ export function performHardAuthNavigation(
 
   if (typeof window !== "undefined" && window.location) {
     window.location.replace(safeTarget);
+  }
+}
+
+/**
+ * Perform a full-page navigation when entering the authenticated workspace from the public website.
+ * Uses location.assign (preserving browser back history to the public site) while bypassing client
+ * Router Cache so proxy.ts always performs a fresh server-side session check.
+ */
+export function performWorkspaceEntryNavigation(
+  targetPath: string = DEFAULT_WORKSPACE_PATH,
+  locationLike?: Pick<Location, "assign">,
+): void {
+  const safeTarget = getSafeRedirectPath(targetPath);
+
+  if (locationLike) {
+    locationLike.assign(safeTarget);
+    return;
+  }
+
+  if (typeof window !== "undefined" && window.location) {
+    window.location.assign(safeTarget);
   }
 }
