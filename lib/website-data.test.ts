@@ -3,6 +3,8 @@ import {
   CHENXI_ORG,
   CONTACT_TOPICS,
   ELDERLY_CANTEEN_STORY,
+  HERO_INDEX_FACTS,
+  NAV_ITEMS,
   REGISTRY_ROWS,
   SERVICE_DOMAINS,
   buildAmapSearchHref,
@@ -36,13 +38,20 @@ describe("website-data", () => {
     expect(ELDERLY_CANTEEN_STORY.leaderStatement.quote).toContain("老年助餐公益事业");
   });
 
-  it("covers all four statutory charity domains with elderly care as primary focus", () => {
+  it("covers all four statutory charity domains in pure-text editorial form with elderly care as primary focus", () => {
     const titles = SERVICE_DOMAINS.map((domain) => domain.title);
     expect(titles).toEqual(["扶老", "济困", "救孤", "助残"]);
 
     const focused = SERVICE_DOMAINS.filter((domain) => domain.isPrimaryFocus);
     expect(focused).toHaveLength(1);
     expect(focused[0]?.id).toBe("fulao");
+    expect(SERVICE_DOMAINS.every((domain) => domain.motto.length > 0)).toBe(true);
+  });
+
+  it("provides curatorial chapter navigation and factual hero index metadata", () => {
+    expect(NAV_ITEMS.map((item) => item.chapter)).toEqual(["壹", "贰", "叁", "肆"]);
+    expect(HERO_INDEX_FACTS).toHaveLength(3);
+    expect(HERO_INDEX_FACTS.map((fact) => fact.value)).toContain("官渡区民政局");
   });
 
   it("includes all core institutional registry rows", () => {

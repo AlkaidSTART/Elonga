@@ -12,14 +12,13 @@ export interface ServiceDomain {
   title: string;
   subtitle: string;
   description: string;
+  motto: string;
   isPrimaryFocus: boolean;
-  imagePath: string;
-  imageAlt: string;
-  imageCaption: string;
 }
 
 export interface StoryChapter {
   index: string;
+  code: string;
   heading: string;
   body: string;
 }
@@ -37,6 +36,12 @@ export interface ContactTopic {
   smsDraft: string;
 }
 
+export interface HeroIndexFact {
+  label: string;
+  value: string;
+  monospace?: boolean;
+}
+
 export const CHENXI_ORG = {
   fullName: "昆明市官渡区晨希公益服务中心",
   shortName: "晨希公益",
@@ -45,6 +50,7 @@ export const CHENXI_ORG = {
   legalRepresentative: "武志国",
   representativeRole: "法定代表人 / 理事长",
   establishedDate: "2024年5月8日",
+  establishedShort: "2024.05.08",
   registeredCapital: "3万元",
   registeredAddress: "云南省昆明市官渡区广福路银海幸福广场A座10楼",
   registrationAuthority: "昆明市官渡区民政局",
@@ -57,14 +63,28 @@ export const CHENXI_ORG = {
   heroHeadlineBottom: "那一碗热饭",
   heroLead:
     "昆明市官渡区晨希公益服务中心立足官渡、扎根社区，围绕济困、扶老、救孤、助残开展务实公益行动，把温和而长久的陪伴落进邻里的日常烟火。",
+  prologueQuoteLead: "公益不必是遥远的宏大叙事。对许多社区长者而言，它可以是",
+  prologueQuoteHighlight: "中午端上桌的一碗热米饭",
+  prologueQuoteTail: "，也可以是食堂后厨里多出的一双搭把手。",
   prologueQuote:
     "公益不必是遥远的宏大叙事。对许多社区长者而言，它可以是中午端上桌的一碗热米饭，也可以是食堂后厨里多出的一双搭把手。",
 } as const;
 
-export const HERO_VISUAL = {
-  imagePath: "/images/chenxi-hero-cinema.webp",
-  imageAlt: "清晨暖光洒入昆明社区食堂木桌与热米饭的电影感纪实摄影",
-} as const;
+export const HERO_INDEX_FACTS: HeroIndexFact[] = [
+  {
+    label: "成立日期",
+    value: CHENXI_ORG.establishedShort,
+    monospace: true,
+  },
+  {
+    label: "登记机关",
+    value: CHENXI_ORG.registrationAuthorityShort,
+  },
+  {
+    label: "行动落点",
+    value: "双龙桥 · 佴家湾",
+  },
+];
 
 export const ELDERLY_CANTEEN_STORY = {
   dateLabel: "2025年3月",
@@ -72,18 +92,16 @@ export const ELDERLY_CANTEEN_STORY = {
   sourceName: "官渡区人民政府官网",
   title: "助力老年幸福食堂公益行动",
   lead: "把米和油送进社区后厨，再留下来把热饭端到老人手边。",
-  wideImagePath: "/images/chenxi-canteen-kitchen.webp",
-  wideImageAlt: "晨光中的社区老年幸福食堂备餐台、大米与食用油纪实画面",
-  portraitImagePath: "/images/chenxi-volunteer-warmth.webp",
-  portraitImageAlt: "志愿者在晨光木桌前为社区长者轻手端上热饭的温暖瞬间",
   chapters: [
     {
       index: "一",
+      code: "01 / 物资抵达",
       heading: "把米和油，送到最需要的社区后厨",
       body: "2025年3月，昆明市官渡区晨希公益服务中心先后走进双龙桥社区老年幸福食堂与佴家湾社区老年幸福食堂，定向捐赠大米和食用油。这批物资直接投入两座食堂的日常烹饪，实实在在缓解了社区助餐点的食材采购压力。",
     },
     {
       index: "二",
+      code: "02 / 留驻陪伴",
       heading: "送完物资，留下来一起备餐与送餐",
       body: "物资送达并非行动的终点。捐赠结束后，中心工作人员没有匆匆离开，而是作为志愿者留在食堂一线，与社区伙伴一起协助备餐、分餐和送餐，把对长者的惦念落在一餐一饭的细微处。",
     },
@@ -114,49 +132,41 @@ export const SERVICE_DOMAINS: ServiceDomain[] = [
     id: "fulao",
     index: "01",
     title: "扶老",
-    subtitle: "当前深耕方向 · 社区老年助餐",
+    subtitle: "当前深耕 · 社区老年助餐",
     description:
       "聚焦社区长者的日常就餐与晚年陪伴，持续关注老年幸福食堂运转，通过米油等基础食材支持与一线备餐、送餐志愿协同，让家门口的一餐热饭更稳、更暖。",
+    motto: "一餐一饭的细水长流，是社区扶老最踏实的落点。",
     isPrimaryFocus: true,
-    imagePath: "/images/chenxi-volunteer-warmth.webp",
-    imageAlt: "社区扶老助餐与日常陪伴画面",
-    imageCaption: "一餐一饭的细水长流，是社区扶老最踏实的落点。",
   },
   {
     id: "jiekun",
     index: "02",
     title: "济困",
-    subtitle: "法定服务领域 · 邻里帮扶",
+    subtitle: "法定领域 · 邻里帮扶",
     description:
       "面向官渡区及周边遭遇阶段性生活困难的家庭与个体，依法开展务实的生活物资帮扶与社区支持，在急难时刻搭一把手。",
+    motto: "立足基层真实所需，让生活帮扶直抵烟火日常。",
     isPrimaryFocus: false,
-    imagePath: "/images/chenxi-canteen-kitchen.webp",
-    imageAlt: "社区生活物资筹备与暖光厨房画面",
-    imageCaption: "立足基层真实所需，让生活帮扶直抵烟火日常。",
   },
   {
     id: "jiugu",
     index: "03",
     title: "救孤",
-    subtitle: "法定服务领域 · 成长守护",
+    subtitle: "法定领域 · 成长守护",
     description:
       "在登记业务范围内持续关注困境与孤残儿童的成长关怀，始终秉持尊重受助者隐私与尊严的原则，守护温和安稳的成长空间。",
+    motto: "以克制而温柔的守望，陪伴每一棵幼苗向阳生长。",
     isPrimaryFocus: false,
-    imagePath: "/images/chenxi-community-courtyard.webp",
-    imageAlt: "清晨阳光洒满的宁静昆明社区庭院画面",
-    imageCaption: "以克制而温柔的守望，陪伴每一棵幼苗向阳生长。",
   },
   {
     id: "zhucan",
     index: "04",
     title: "助残",
-    subtitle: "法定服务领域 · 社区融入",
+    subtitle: "法定领域 · 社区融入",
     description:
       "关注残障人士的日常生活支持与社区友好融入，与基层社区和志愿力量一道，探索更可持续的身旁助残服务。",
+    motto: "在熟悉的邻里之间，共同营造包容友善的日常。",
     isPrimaryFocus: false,
-    imagePath: "/images/chenxi-community-courtyard.webp",
-    imageAlt: "温和宁静的社区无障碍日常空间画面",
-    imageCaption: "在熟悉的邻里之间，共同营造包容、友善的社区日常。",
   },
 ];
 
@@ -236,10 +246,10 @@ export const CONTACT_TOPICS: ContactTopic[] = [
 ];
 
 export const NAV_ITEMS = [
-  { id: "story", label: "事迹" },
-  { id: "mission", label: "领域" },
-  { id: "about", label: "关于" },
-  { id: "contact", label: "联系" },
+  { id: "story", chapter: "壹", label: "事迹" },
+  { id: "mission", chapter: "贰", label: "领域" },
+  { id: "about", chapter: "叁", label: "档案" },
+  { id: "contact", chapter: "肆", label: "联系" },
 ] as const;
 
 export function formatPhoneDisplay(rawPhone: string): string {
