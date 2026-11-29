@@ -4,7 +4,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Globe, Menu, X } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import {
   WORKSPACE_NAV_GROUPS,
@@ -12,6 +12,7 @@ import {
   isWorkspaceRouteActive,
   resolveWorkspaceRoute,
 } from "@/components/layout/workspace-routes";
+import { DEFAULT_WORKSPACE_PATH, PUBLIC_HOME_PATH } from "@/lib/auth/client-navigation";
 import type { AuthUser } from "@/lib/auth/jwt";
 import { sanitizeImageSrc } from "@/lib/url-safety";
 import {
@@ -112,7 +113,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
       return;
     }
     setHoveredHref(null);
-    if (!isWorkspaceRouteActive(pathname, { href, matchExact: href === "/" })) {
+    if (!isWorkspaceRouteActive(pathname, { href, matchExact: href === DEFAULT_WORKSPACE_PATH })) {
       setPendingNav({ fromPathname: pathname, targetHref: href });
     }
   };
@@ -180,7 +181,11 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               </button>
             ) : (
               <>
-                <Link href="/" className="flex items-center gap-2.5 whitespace-nowrap">
+                <Link
+                  href={DEFAULT_WORKSPACE_PATH}
+                  onClick={(e) => handleNavClick(e, DEFAULT_WORKSPACE_PATH)}
+                  className="flex items-center gap-2.5 whitespace-nowrap"
+                >
                   <BrandLogo size={22} />
                   <div className="flex items-baseline gap-1.5">
                     <span className="font-editorial text-[16px] font-semibold tracking-tight text-[#181816]">
@@ -307,6 +312,15 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               {collapsed ? (
                 <div className="flex flex-col items-center gap-1.5">
                   <Link
+                    href={PUBLIC_HOME_PATH}
+                    prefetch={false}
+                    title="返回机构官网"
+                    aria-label="返回机构官网"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#8C857B] transition hover:bg-[#E5E0D5] hover:text-[#181816]"
+                  >
+                    <Globe className="h-4 w-4" />
+                  </Link>
+                  <Link
                     href="/profile"
                     title="个人中心"
                     aria-label="个人中心"
@@ -350,66 +364,81 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                   </button>
                 </div>
               ) : (
-                <Link
-                  href="/profile"
-                  title="进入个人中心"
-                  onClick={(e) => handleNavClick(e, "/profile")}
-                  className={`group relative flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 transition-transform duration-150 ease-out active:scale-[0.98] ${
-                    profileActive ? "text-[#1B4D3E]" : "hover:bg-[#E5E0D5]/70"
-                  }`}
-                >
-                  {profileActive && (
-                    <>
-                      <motion.span
-                        layoutId="desktop-nav-active-bg"
-                        aria-hidden="true"
-                        transition={ACTIVE_PILL_SPRING}
-                        style={{ borderRadius: 8 }}
-                        className="pointer-events-none absolute inset-0 z-0 bg-[#FCFBF8] shadow-[0_1px_2px_rgba(24,24,22,0.06),0_0_0_1px_rgba(226,221,211,0.75)]"
-                      />
-                      <motion.span
-                        layoutId="desktop-nav-active-spine"
-                        aria-hidden="true"
-                        transition={ACTIVE_SPINE_SPRING}
-                        style={{ borderRadius: "0 999px 999px 0" }}
-                        className="pointer-events-none absolute inset-y-1.5 left-0 z-10 w-[3px] bg-[#1B4D3E]"
-                      />
-                    </>
-                  )}
-                  <div className="relative z-10 flex min-w-0 flex-1 items-center gap-2.5">
-                    {avatarDataUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={avatarDataUrl}
-                        alt={currentUser?.name ?? "头像"}
-                        className="h-7 w-7 shrink-0 rounded object-cover"
-                      />
-                    ) : (
-                      <div
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-semibold ${avatarAccent.avatarBgClass} ${avatarAccent.avatarTextClass}`}
-                      >
-                        {userInitial}
-                      </div>
+                <div className="space-y-1">
+                  <Link
+                    href={PUBLIC_HOME_PATH}
+                    prefetch={false}
+                    className="group flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-xs text-[#57534E] transition hover:bg-[#E5E0D5]/70 hover:text-[#181816]"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Globe className="h-3.5 w-3.5 text-[#8C857B] transition-colors group-hover:text-[#1B4D3E]" />
+                      <span>访问机构官网</span>
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-[#8C857B] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#57534E]" />
+                  </Link>
+                  <Link
+                    href="/profile"
+                    title="进入个人中心"
+                    onClick={(e) => handleNavClick(e, "/profile")}
+                    className={`group relative flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 transition-transform duration-150 ease-out active:scale-[0.98] ${
+                      profileActive ? "text-[#1B4D3E]" : "hover:bg-[#E5E0D5]/70"
+                    }`}
+                  >
+                    {profileActive && (
+                      <>
+                        <motion.span
+                          layoutId="desktop-nav-active-bg"
+                          aria-hidden="true"
+                          transition={ACTIVE_PILL_SPRING}
+                          style={{ borderRadius: 8 }}
+                          className="pointer-events-none absolute inset-0 z-0 bg-[#FCFBF8] shadow-[0_1px_2px_rgba(24,24,22,0.06),0_0_0_1px_rgba(226,221,211,0.75)]"
+                        />
+                        <motion.span
+                          layoutId="desktop-nav-active-spine"
+                          aria-hidden="true"
+                          transition={ACTIVE_SPINE_SPRING}
+                          style={{ borderRadius: "0 999px 999px 0" }}
+                          className="pointer-events-none absolute inset-y-1.5 left-0 z-10 w-[3px] bg-[#1B4D3E]"
+                        />
+                      </>
                     )}
-                    <div className="min-w-0 leading-tight">
-                      <div
-                        className={`truncate text-xs font-medium transition-colors duration-200 ${
-                          profileActive ? "text-[#1B4D3E]" : "text-[#181816]"
-                        }`}
-                      >
-                        {currentUser?.name ?? "工作区成员"}
-                      </div>
-                      <div className="truncate text-[11px] text-[#8C857B]">
-                        个人中心 · {currentUser?.role ?? "已登录"}
+                    <div className="relative z-10 flex min-w-0 flex-1 items-center gap-2.5">
+                      {avatarDataUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={avatarDataUrl}
+                          alt={currentUser?.name ?? "头像"}
+                          className="h-7 w-7 shrink-0 rounded object-cover"
+                        />
+                      ) : (
+                        <div
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded text-xs font-semibold ${avatarAccent.avatarBgClass} ${avatarAccent.avatarTextClass}`}
+                        >
+                          {userInitial}
+                        </div>
+                      )}
+                      <div className="min-w-0 leading-tight">
+                        <div
+                          className={`truncate text-xs font-medium transition-colors duration-200 ${
+                            profileActive ? "text-[#1B4D3E]" : "text-[#181816]"
+                          }`}
+                        >
+                          {currentUser?.name ?? "工作区成员"}
+                        </div>
+                        <div className="truncate text-[11px] text-[#8C857B]">
+                          个人中心 · {currentUser?.role ?? "已登录"}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <ChevronRight
-                    className={`relative z-10 h-3.5 w-3.5 shrink-0 transition-all duration-200 group-hover:translate-x-0.5 ${
-                      profileActive ? "text-[#1B4D3E]" : "text-[#8C857B] group-hover:text-[#57534E]"
-                    }`}
-                  />
-                </Link>
+                    <ChevronRight
+                      className={`relative z-10 h-3.5 w-3.5 shrink-0 transition-all duration-200 group-hover:translate-x-0.5 ${
+                        profileActive
+                          ? "text-[#1B4D3E]"
+                          : "text-[#8C857B] group-hover:text-[#57534E]"
+                      }`}
+                    />
+                  </Link>
+                </div>
               )}
             </div>
           </LayoutGroup>
@@ -418,7 +447,11 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
         {/* Mobile Header & Drawer */}
         <div className="flex min-w-0 flex-1 flex-col bg-[#F6F4EF]">
           <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E2DDD3] bg-[#F6F4EF]/95 px-4 backdrop-blur-xs lg:hidden">
-            <Link href="/" className="flex items-center gap-2.5">
+            <Link
+              href={DEFAULT_WORKSPACE_PATH}
+              onClick={(e) => handleNavClick(e, DEFAULT_WORKSPACE_PATH)}
+              className="flex items-center gap-2.5"
+            >
               <BrandLogo size={22} />
               <span className="font-editorial text-[16px] font-semibold tracking-tight text-[#181816]">
                 Elonga
@@ -522,7 +555,19 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                     </nav>
 
                     {/* Mobile Session Footer */}
-                    <div className="border-t border-[#E2DDD3] p-3">
+                    <div className="space-y-1 border-t border-[#E2DDD3] p-3">
+                      <Link
+                        href={PUBLIC_HOME_PATH}
+                        prefetch={false}
+                        onClick={() => setMobileOpen(false)}
+                        className="group flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs text-[#57534E] transition hover:bg-[#E7E2D8]/60 hover:text-[#181816]"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Globe className="h-3.5 w-3.5 text-[#8C857B]" />
+                          <span>访问机构官网</span>
+                        </span>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-[#8C857B]" />
+                      </Link>
                       <Link
                         href="/profile"
                         onClick={(e) => handleNavClick(e, "/profile", true)}
