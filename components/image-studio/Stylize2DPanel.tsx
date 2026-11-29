@@ -3,10 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Download, Images, Loader2 } from "lucide-react";
-import {
-  buildLibraryImageCaption,
-  buildLibraryImageName,
-} from "@/lib/image-library";
+import { buildLibraryImageCaption, buildLibraryImageName } from "@/lib/image-library";
+import { getImageExtensionFromSrc } from "@/lib/image-encoding";
 import { stylizeImage2DLocal } from "@/lib/stylize-2d-canvas";
 import { useImageLibraryStore } from "@/store/useImageLibraryStore";
 import { useImageStudioStore, type Style2DPreset } from "@/store/useImageStudioStore";
@@ -20,22 +18,20 @@ const PRESETS: { id: Style2DPreset; label: string; desc: string }[] = [
 ];
 
 export function Stylize2DPanel() {
-  const {
-    originalImage,
-    imageMeta,
-    stylePreset,
-    stylePrompt,
-    stylizeStrength,
-    isStylizing,
-    stylizedImage,
-    stylizeMode,
-    stylizeError,
-    setStylePreset,
-    setStylePrompt,
-    setStylizeStrength,
-    setIsStylizing,
-    setStylizeResult,
-  } = useImageStudioStore();
+  const originalImage = useImageStudioStore((s) => s.originalImage);
+  const imageMeta = useImageStudioStore((s) => s.imageMeta);
+  const stylePreset = useImageStudioStore((s) => s.stylePreset);
+  const stylePrompt = useImageStudioStore((s) => s.stylePrompt);
+  const stylizeStrength = useImageStudioStore((s) => s.stylizeStrength);
+  const isStylizing = useImageStudioStore((s) => s.isStylizing);
+  const stylizedImage = useImageStudioStore((s) => s.stylizedImage);
+  const stylizeMode = useImageStudioStore((s) => s.stylizeMode);
+  const stylizeError = useImageStudioStore((s) => s.stylizeError);
+  const setStylePreset = useImageStudioStore((s) => s.setStylePreset);
+  const setStylePrompt = useImageStudioStore((s) => s.setStylePrompt);
+  const setStylizeStrength = useImageStudioStore((s) => s.setStylizeStrength);
+  const setIsStylizing = useImageStudioStore((s) => s.setIsStylizing);
+  const setStylizeResult = useImageStudioStore((s) => s.setStylizeResult);
 
   const modelConfig = useWorkbenchStore((s) => s.modelConfig);
   const saveImageToLibrary = useImageLibraryStore((s) => s.saveImage);
@@ -124,7 +120,8 @@ export function Stylize2DPanel() {
     if (!stylizedImage) return;
     const link = document.createElement("a");
     const baseName = imageMeta?.name?.replace(/\.[^.]+$/, "") || "image";
-    link.download = `${baseName}_二维风格.png`;
+    const ext = getImageExtensionFromSrc(stylizedImage);
+    link.download = `${baseName}_二维风格.${ext}`;
     link.href = stylizedImage;
     link.click();
   };
@@ -157,7 +154,9 @@ export function Stylize2DPanel() {
                 {librarySaveNotice ? (
                   <>
                     <Check className="h-3.5 w-3.5" />
-                    <span>{librarySaveNotice === "saved" ? "已自动存入图片库" : "已在图片库中"}</span>
+                    <span>
+                      {librarySaveNotice === "saved" ? "已自动存入图片库" : "已在图片库中"}
+                    </span>
                   </>
                 ) : (
                   <>
@@ -187,6 +186,7 @@ export function Stylize2DPanel() {
                 <img
                   src={originalImage}
                   alt="原始上传图片"
+                  decoding="async"
                   className="max-h-[420px] w-auto rounded-[3px] object-contain shadow-[0_4px_16px_rgba(24,24,22,0.08)]"
                 />
               )}
@@ -206,6 +206,7 @@ export function Stylize2DPanel() {
                 <img
                   src={stylizedImage}
                   alt="二维风格化结果"
+                  decoding="async"
                   className="max-h-[420px] w-auto rounded-[3px] object-contain shadow-[0_4px_16px_rgba(24,24,22,0.08)]"
                 />
               ) : (

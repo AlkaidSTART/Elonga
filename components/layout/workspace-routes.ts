@@ -17,70 +17,91 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { WorkspaceViewFallback } from "@/components/layout/WorkspaceViewFallback";
-import { OverviewWorkspace } from "@/components/overview/OverviewWorkspace";
 import { DEFAULT_WORKSPACE_PATH } from "@/lib/auth/client-navigation";
+import { createRoutePreloader, normalizeRoutePathname } from "@/lib/route-preload";
 
-const ActivityWorkspace = dynamic(
-  () => import("@/components/activity/ActivityWorkspace").then((mod) => mod.ActivityWorkspace),
-  { loading: WorkspaceViewFallback },
-);
-
-const AnalyticsWorkspace = dynamic(
-  () => import("@/components/analytics/AnalyticsWorkspace").then((mod) => mod.AnalyticsWorkspace),
-  { loading: WorkspaceViewFallback },
-);
-
-const ReportsWorkspace = dynamic(
-  () => import("@/components/reports/ReportsWorkspace").then((mod) => mod.ReportsWorkspace),
-  { loading: WorkspaceViewFallback },
-);
-
-const ContentWorkflowWorkspace = dynamic(
-  () =>
+const ROUTE_CHUNK_LOADERS = {
+  [DEFAULT_WORKSPACE_PATH]: () =>
+    import("@/components/overview/OverviewWorkspace").then((mod) => mod.OverviewWorkspace),
+  "/activity": () =>
+    import("@/components/activity/ActivityWorkspace").then((mod) => mod.ActivityWorkspace),
+  "/analytics": () =>
+    import("@/components/analytics/AnalyticsWorkspace").then((mod) => mod.AnalyticsWorkspace),
+  "/reports": () =>
+    import("@/components/reports/ReportsWorkspace").then((mod) => mod.ReportsWorkspace),
+  "/workflow": () =>
     import("@/components/workflow/ContentWorkflowWorkspace").then(
       (mod) => mod.ContentWorkflowWorkspace,
     ),
-  { loading: WorkspaceViewFallback },
-);
-
-const ImageStudioWorkspace = dynamic(
-  () =>
+  "/image-studio": () =>
     import("@/components/image-studio/ImageStudioWorkspace").then(
       (mod) => mod.ImageStudioWorkspace,
     ),
-  { loading: WorkspaceViewFallback },
-);
-
-const ImageLibraryWorkspace = dynamic(
-  () =>
+  "/image-library": () =>
     import("@/components/image-library/ImageLibraryWorkspace").then(
       (mod) => mod.ImageLibraryWorkspace,
     ),
-  { loading: WorkspaceViewFallback },
-);
-
-const OrganizationWorkspace = dynamic(
-  () =>
+  "/organization": () =>
     import("@/components/organization/OrganizationWorkspace").then(
       (mod) => mod.OrganizationWorkspace,
     ),
-  { loading: WorkspaceViewFallback },
-);
+  "/history": () =>
+    import("@/components/history/HistoryWorkspace").then((mod) => mod.HistoryWorkspace),
+  "/settings": () =>
+    import("@/components/settings/SettingsWorkspace").then((mod) => mod.SettingsWorkspace),
+  "/profile": () =>
+    import("@/components/profile/ProfileWorkspace").then((mod) => mod.ProfileWorkspace),
+} as const;
 
-const HistoryWorkspace = dynamic(
-  () => import("@/components/history/HistoryWorkspace").then((mod) => mod.HistoryWorkspace),
-  { loading: WorkspaceViewFallback },
-);
+const OverviewWorkspace = dynamic(ROUTE_CHUNK_LOADERS[DEFAULT_WORKSPACE_PATH], {
+  loading: WorkspaceViewFallback,
+});
 
-const SettingsWorkspace = dynamic(
-  () => import("@/components/settings/SettingsWorkspace").then((mod) => mod.SettingsWorkspace),
-  { loading: WorkspaceViewFallback },
-);
+const ActivityWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/activity"], {
+  loading: WorkspaceViewFallback,
+});
 
-const ProfileWorkspace = dynamic(
-  () => import("@/components/profile/ProfileWorkspace").then((mod) => mod.ProfileWorkspace),
-  { loading: WorkspaceViewFallback },
-);
+const AnalyticsWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/analytics"], {
+  loading: WorkspaceViewFallback,
+});
+
+const ReportsWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/reports"], {
+  loading: WorkspaceViewFallback,
+});
+
+const ContentWorkflowWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/workflow"], {
+  loading: WorkspaceViewFallback,
+});
+
+const ImageStudioWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/image-studio"], {
+  loading: WorkspaceViewFallback,
+});
+
+const ImageLibraryWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/image-library"], {
+  loading: WorkspaceViewFallback,
+});
+
+const OrganizationWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/organization"], {
+  loading: WorkspaceViewFallback,
+});
+
+const HistoryWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/history"], {
+  loading: WorkspaceViewFallback,
+});
+
+const SettingsWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/settings"], {
+  loading: WorkspaceViewFallback,
+});
+
+const ProfileWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/profile"], {
+  loading: WorkspaceViewFallback,
+});
+
+/**
+ * Warm-load a workspace route's lazy JS chunk ahead of navigation (e.g. on link hover/focus).
+ * Deduplicated so each route chunk is requested at most once per session.
+ */
+export const preloadWorkspaceRoute = createRoutePreloader(ROUTE_CHUNK_LOADERS);
 
 export type WorkspaceNavGroupLabel = "总览" | "创作" | "资产" | "系统";
 
@@ -185,16 +206,11 @@ export const WORKSPACE_NAV_GROUPS = NAV_GROUP_ORDER.map((label) => ({
   items: WORKSPACE_ROUTES.filter((route) => route.group === label),
 }));
 
-function normalizePathname(pathname: string): string {
-  if (!pathname || pathname === "/") return "/";
-  return pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-}
-
 export function isWorkspaceRouteActive(
   pathname: string,
   route: Pick<WorkspaceRouteConfig, "href" | "matchExact">,
 ): boolean {
-  const normalized = normalizePathname(pathname);
+  const normalized = normalizeRoutePathname(pathname);
   if (route.matchExact || route.href === DEFAULT_WORKSPACE_PATH) {
     return normalized === route.href;
   }

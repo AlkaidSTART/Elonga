@@ -1,3 +1,4 @@
+import { encodeCanvasToWebpDataUrl } from "@/lib/image-encoding";
 import type { Style2DPreset } from "@/store/useImageStudioStore";
 
 interface PresetConfig {
@@ -158,5 +159,5 @@ export async function stylizeImage2DLocal(
   }
 
   ctx.putImageData(out, 0, 0);
-  return canvas.toDataURL("image/png");
+  return encodeCanvasToWebpDataUrl(canvas);
 }

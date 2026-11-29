@@ -3,6 +3,7 @@ import {
   type AutoRedactCategory,
   type DetectedRegion,
 } from "@/lib/auto-redact";
+import { encodeCanvasToWebpDataUrl } from "@/lib/image-encoding";
 import { renderRedactedCanvas } from "@/lib/mosaic-canvas";
 import { stylizeImage2DLocal } from "@/lib/stylize-2d-canvas";
 import type { RedactionAction, Style2DPreset } from "@/store/useImageStudioStore";
@@ -102,7 +103,7 @@ async function runAutoRedact(
   renderRedactedCanvas(canvas, img, actions, false);
 
   return {
-    url: canvas.toDataURL("image/png"),
+    url: encodeCanvasToWebpDataUrl(canvas),
     note: `已打码 ${regions.length} 处隐私区域 (${mode === "ai" ? "AI" : "本地"})`,
   };
 }

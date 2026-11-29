@@ -5,11 +5,17 @@ import "./globals.css";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
+  adjustFontFallback: true,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
+  adjustFontFallback: true,
 });
 
 export const metadata: Metadata = {
@@ -17,9 +23,12 @@ export const metadata: Metadata = {
   description:
     "Elonga 创作工作台：支持抖音、今日头条、快手、微信公众号推流文案撰写，以及图片智能打码与二维风格化。",
   icons: {
-    icon: "/elonga-logo.png",
-    shortcut: "/elonga-logo.png",
-    apple: "/elonga-logo.png",
+    icon: [
+      { url: "/elonga-logo.webp", type: "image/webp" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    shortcut: "/elonga-logo.webp",
+    apple: "/icon.png",
   },
 };
 

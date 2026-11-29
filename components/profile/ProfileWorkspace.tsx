@@ -421,6 +421,7 @@ export function ProfileWorkspace() {
               <img
                 src={avatarDataUrl}
                 alt={name || "用户头像"}
+                decoding="async"
                 className="h-16 w-16 rounded border border-[#D5CFC3] object-cover"
               />
             ) : (

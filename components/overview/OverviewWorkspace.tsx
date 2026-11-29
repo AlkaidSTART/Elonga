@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, FileBarChart2, Image as ImageIcon } from "lucide-react";
 import type { EChartsOption } from "echarts";
 import { EChartBox } from "@/components/charts/EChartBox";
+import { preloadWorkspaceRoute } from "@/components/layout/workspace-routes";
 import { buildDemoOverviewStats, computeOverviewStats } from "@/lib/overview-stats";
 import { useOrganizationStore } from "@/store/useOrganizationStore";
 import { useWorkbenchStore } from "@/store/useWorkbenchStore";
@@ -185,6 +186,8 @@ export function OverviewWorkspace() {
         <div className="flex items-center gap-2.5">
           <Link
             href="/reports"
+            onMouseEnter={() => preloadWorkspaceRoute("/reports")}
+            onFocus={() => preloadWorkspaceRoute("/reports")}
             className="inline-flex items-center gap-1.5 rounded border border-[#D5CFC3] bg-[#FCFBF8] px-3.5 py-2 text-xs font-medium text-[#181816] transition hover:border-[#181816]"
           >
             <FileBarChart2 className="h-3.5 w-3.5 text-[#1B4D3E]" />
@@ -192,6 +195,8 @@ export function OverviewWorkspace() {
           </Link>
           <Link
             href="/workflow"
+            onMouseEnter={() => preloadWorkspaceRoute("/workflow")}
+            onFocus={() => preloadWorkspaceRoute("/workflow")}
             className="inline-flex items-center gap-1.5 rounded bg-[#1B4D3E] px-4 py-2 text-xs font-medium text-[#FCFBF8] transition hover:bg-[#143A2F]"
           >
             <span>开始内容创作</span>
@@ -352,6 +357,8 @@ export function OverviewWorkspace() {
               </h2>
               <Link
                 href="/organization"
+                onMouseEnter={() => preloadWorkspaceRoute("/organization")}
+                onFocus={() => preloadWorkspaceRoute("/organization")}
                 className="inline-flex items-center gap-1 text-xs font-medium text-[#1B4D3E] hover:underline"
               >
                 <span>管理全部 {activities.length} 项</span>
@@ -389,6 +396,8 @@ export function OverviewWorkspace() {
             </span>
             <Link
               href="/image-studio"
+              onMouseEnter={() => preloadWorkspaceRoute("/image-studio")}
+              onFocus={() => preloadWorkspaceRoute("/image-studio")}
               className="inline-flex items-center gap-1 font-medium text-[#1B4D3E] hover:underline"
             >
               <span>进入图片工坊</span>

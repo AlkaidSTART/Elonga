@@ -1,12 +1,37 @@
 "use client";
 
 import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { FileImage, ImagePlus, RefreshCw } from "lucide-react";
+import { encodeCanvasToWebpDataUrl } from "@/lib/image-encoding";
 import { isAllowedRasterImageType } from "@/lib/url-safety";
 import { useImageStudioStore } from "@/store/useImageStudioStore";
-import { MosaicEditor } from "./MosaicEditor";
-import { Stylize2DPanel } from "./Stylize2DPanel";
+
+const loadMosaicEditor = () => import("./MosaicEditor").then((mod) => mod.MosaicEditor);
+const loadStylize2DPanel = () => import("./Stylize2DPanel").then((mod) => mod.Stylize2DPanel);
+
+function StudioPanelFallback() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="正在加载编辑工具"
+      className="flex min-h-[420px] items-center justify-center bg-[#FCFBF8]"
+    >
+      <span className="font-mono text-xs text-[#8C857B]">正在加载画布工具…</span>
+    </div>
+  );
+}
+
+const MosaicEditor = dynamic(loadMosaicEditor, {
+  ssr: false,
+  loading: StudioPanelFallback,
+});
+
+const Stylize2DPanel = dynamic(loadStylize2DPanel, {
+  ssr: false,
+  loading: StudioPanelFallback,
+});
 
 function createSampleImageDataUrl(): string {
   const canvas = document.createElement("canvas");
@@ -86,12 +111,16 @@ function createSampleImageDataUrl(): string {
     }
   });
 
-  return canvas.toDataURL("image/png");
+  return encodeCanvasToWebpDataUrl(canvas);
 }
 
 export function ImageStudioWorkspace() {
-  const { activeMode, originalImage, imageMeta, setActiveMode, setImage, clearImage } =
-    useImageStudioStore();
+  const activeMode = useImageStudioStore((s) => s.activeMode);
+  const originalImage = useImageStudioStore((s) => s.originalImage);
+  const imageMeta = useImageStudioStore((s) => s.imageMeta);
+  const setActiveMode = useImageStudioStore((s) => s.setActiveMode);
+  const setImage = useImageStudioStore((s) => s.setImage);
+  const clearImage = useImageStudioStore((s) => s.clearImage);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -123,7 +152,7 @@ export function ImageStudioWorkspace() {
 
   const handleLoadSample = () => {
     const url = createSampleImageDataUrl();
-    setImage(url, { name: "sample_document.png", width: 960, height: 640 });
+    setImage(url, { name: "sample_document.webp", width: 960, height: 640 });
   };
 
   if (!originalImage) {
@@ -269,6 +298,12 @@ export function ImageStudioWorkspace() {
                 <button
                   key={tab.id}
                   type="button"
+                  onMouseEnter={() => {
+                    void (tab.id === "mosaic" ? loadMosaicEditor() : loadStylize2DPanel());
+                  }}
+                  onFocus={() => {
+                    void (tab.id === "mosaic" ? loadMosaicEditor() : loadStylize2DPanel());
+                  }}
                   onClick={() => setActiveMode(tab.id)}
                   className={`relative rounded-[4px] px-3 py-1 text-xs font-medium transition-colors ${
                     isSelected ? "text-[#1B4D3E]" : "text-[#78716C] hover:text-[#181816]"

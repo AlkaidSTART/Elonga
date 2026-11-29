@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { preload } from "react-dom";
 import { PublicWebsiteView } from "@/components/website/PublicWebsiteView";
-import { CHENXI_ORG } from "@/lib/website-data";
+import { CHENXI_ORG, WEBSITE_HERO_MEDIA } from "@/lib/website-data";
 
 export const metadata: Metadata = {
   title: `${CHENXI_ORG.fullName} — 官方网站`,
@@ -9,5 +10,11 @@ export const metadata: Metadata = {
 };
 
 export default function PublicWebsitePage() {
+  preload(WEBSITE_HERO_MEDIA.src, {
+    as: "image",
+    type: "image/webp",
+    fetchPriority: "high",
+  });
+
   return <PublicWebsiteView />;
 }

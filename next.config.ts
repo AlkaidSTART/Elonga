@@ -1,10 +1,18 @@
 import type { NextConfig } from "next";
 
+const STATIC_IMAGE_CACHE_CONTROL = "public, max-age=604800, stale-while-revalidate=2592000";
+
 const nextConfig: NextConfig = {
   /* config options here */
   output: "standalone",
+  poweredByHeader: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
   experimental: {
     agentFeedback: true,
+    inlineCss: true,
+    optimizePackageImports: ["lucide-react", "framer-motion"],
   },
   cacheComponents: true,
   partialPrefetching: true,
@@ -18,6 +26,33 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/images/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: STATIC_IMAGE_CACHE_CONTROL,
+          },
+        ],
+      },
+      {
+        source: "/elonga-logo.webp",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: STATIC_IMAGE_CACHE_CONTROL,
+          },
+        ],
+      },
+      {
+        source: "/icon.png",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: STATIC_IMAGE_CACHE_CONTROL,
+          },
+        ],
+      },
       {
         source: "/:path*",
         headers: [

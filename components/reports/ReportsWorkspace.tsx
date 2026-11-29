@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
 import {
   Check,
@@ -27,7 +28,12 @@ import {
 import { useMonthlyReportStore } from "@/store/useMonthlyReportStore";
 import { useOrganizationStore } from "@/store/useOrganizationStore";
 import { useWorkbenchStore } from "@/store/useWorkbenchStore";
-import { ReportsContextDrawer, type ReportsDrawerTab } from "./ReportsContextDrawer";
+import type { ReportsDrawerTab } from "./ReportsContextDrawer";
+
+const loadReportsContextDrawer = () =>
+  import("./ReportsContextDrawer").then((mod) => mod.ReportsContextDrawer);
+
+const ReportsContextDrawer = dynamic(loadReportsContextDrawer, { ssr: false });
 
 const emptySubscribe = () => () => {};
 const getClientCurrentMonth = () => {
@@ -65,9 +71,14 @@ export function ReportsWorkspace() {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
 
-  const { history, modelConfig } = useWorkbenchStore();
-  const { profile: orgProfile, activities } = useOrganizationStore();
-  const { reports, saveReport, updateReportContent, deleteReport } = useMonthlyReportStore();
+  const history = useWorkbenchStore((s) => s.history);
+  const modelConfig = useWorkbenchStore((s) => s.modelConfig);
+  const orgProfile = useOrganizationStore((s) => s.profile);
+  const activities = useOrganizationStore((s) => s.activities);
+  const reports = useMonthlyReportStore((s) => s.reports);
+  const saveReport = useMonthlyReportStore((s) => s.saveReport);
+  const updateReportContent = useMonthlyReportStore((s) => s.updateReportContent);
+  const deleteReport = useMonthlyReportStore((s) => s.deleteReport);
 
   useEffect(() => {
     if (!exportMenuOpen) return;
@@ -191,9 +202,7 @@ export function ReportsWorkspace() {
   };
 
   const isSameAsActive =
-    activeReport !== null &&
-    activeReport.month === selectedMonth &&
-    activeReport.focus === focus;
+    activeReport !== null && activeReport.month === selectedMonth && activeReport.focus === focus;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -210,6 +219,8 @@ export function ReportsWorkspace() {
 
         <button
           type="button"
+          onMouseEnter={() => void loadReportsContextDrawer()}
+          onFocus={() => void loadReportsContextDrawer()}
           onClick={() => openDrawer(reports.length > 0 ? "archive" : "data")}
           className="inline-flex items-center gap-1.5 self-start rounded border border-[#D5CFC3] bg-[#FCFBF8] px-3.5 py-2 text-xs font-medium text-[#181816] transition hover:border-[#181816] sm:self-auto"
         >
@@ -240,8 +251,7 @@ export function ReportsWorkspace() {
           <div className="mt-7 space-y-6">
             <div>
               <h2 className="font-editorial text-2xl font-semibold text-[#181816]">
-                生成 {selectedMonth}{" "}
-                {focus === "donor" ? "对外公益进展月报" : "内部运营复盘月报"}
+                生成 {selectedMonth} {focus === "donor" ? "对外公益进展月报" : "内部运营复盘月报"}
               </h2>
               <p className="mt-2 text-xs leading-relaxed text-[#57534E]">
                 选择统计周期与阅读对象后点击下方按钮，系统会自动汇总当月活动档案与发布数据，生成可编辑、可导出的正式月报。

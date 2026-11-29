@@ -92,10 +92,11 @@ export function WorkspaceBootOverlay() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/elonga-logo.png"
+              src="/elonga-logo.webp"
               alt="Elonga"
               width={26}
               height={26}
+              decoding="async"
               style={{ objectFit: "contain" }}
             />
           </div>

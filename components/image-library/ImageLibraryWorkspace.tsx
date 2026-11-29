@@ -23,6 +23,7 @@ import {
   type ImageLibraryItem,
   type ImageLibrarySource,
 } from "@/lib/image-library";
+import { getImageExtensionFromSrc } from "@/lib/image-encoding";
 import { sanitizeImageSrc } from "@/lib/url-safety";
 import { useImageLibraryStore } from "@/store/useImageLibraryStore";
 
@@ -44,7 +45,10 @@ function formatShortDate(iso: string): string {
 
 export function ImageLibraryWorkspace() {
   const router = useRouter();
-  const { items, updateImage, deleteImage, queueImportToWorkflow } = useImageLibraryStore();
+  const items = useImageLibraryStore((s) => s.items);
+  const updateImage = useImageLibraryStore((s) => s.updateImage);
+  const deleteImage = useImageLibraryStore((s) => s.deleteImage);
+  const queueImportToWorkflow = useImageLibraryStore((s) => s.queueImportToWorkflow);
 
   const [query, setQuery] = useState("");
   const [sourceFilter, setSourceFilter] = useState<"all" | ImageLibrarySource>("all");
@@ -60,14 +64,20 @@ export function ImageLibraryWorkspace() {
     [items, query, sourceFilter],
   );
 
-  const mosaicCount = useMemo(
-    () => items.filter((item) => item.source === "mosaic").length,
-    [items],
-  );
-  const stylizeCount = useMemo(
-    () => items.filter((item) => item.source === "stylize").length,
-    [items],
-  );
+  const { mosaicCount, stylizeCount } = useMemo(() => {
+    let mosaic = 0;
+    let stylize = 0;
+    for (const item of items) {
+      if (item.source === "mosaic") {
+        mosaic += 1;
+      } else if (item.source === "stylize") {
+        stylize += 1;
+      }
+    }
+    return { mosaicCount: mosaic, stylizeCount: stylize };
+  }, [items]);
+
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) =>
@@ -85,7 +95,8 @@ export function ImageLibraryWorkspace() {
     const safeSrc = sanitizeImageSrc(item.dataUrl);
     if (!safeSrc) return;
     const link = document.createElement("a");
-    link.download = `${item.name.replace(/\.[^.]+$/, "") || "elonga-image"}.png`;
+    const ext = getImageExtensionFromSrc(safeSrc);
+    link.download = `${item.name.replace(/\.[^.]+$/, "") || "elonga-image"}.${ext}`;
     link.href = safeSrc;
     link.click();
   };
@@ -133,9 +144,7 @@ export function ImageLibraryWorkspace() {
               className="inline-flex items-center gap-1.5 rounded bg-[#1B4D3E] px-4 py-2 text-xs font-medium text-[#FCFBF8] transition hover:bg-[#143A2F]"
             >
               <PenTool className="h-3.5 w-3.5" />
-              <span className="font-mono tabular-nums">
-                带 {selectedIds.length} 张图去创作
-              </span>
+              <span className="font-mono tabular-nums">带 {selectedIds.length} 张图去创作</span>
             </button>
           )}
           <Link
@@ -181,9 +190,7 @@ export function ImageLibraryWorkspace() {
                 type="button"
                 onClick={() => setSourceFilter(tab.id)}
                 className={`rounded-[3px] px-3 py-1 text-xs font-medium transition ${
-                  active
-                    ? "bg-[#FCFBF8] text-[#181816]"
-                    : "text-[#78716C] hover:text-[#181816]"
+                  active ? "bg-[#FCFBF8] text-[#181816]" : "text-[#78716C] hover:text-[#181816]"
                 }`}
               >
                 {tab.label}
@@ -245,11 +252,11 @@ export function ImageLibraryWorkspace() {
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filteredItems.map((item, idx) => {
             const safeSrc = sanitizeImageSrc(item.dataUrl);
-            const selected = selectedIds.includes(item.id);
+            const selected = selectedIdSet.has(item.id);
             return (
               <article
                 key={item.id}
-                className={`group flex flex-col border transition-colors ${
+                className={`cv-auto-card group flex flex-col border transition-colors ${
                   selected
                     ? "border-[#1B4D3E] bg-[#FCFBF8]"
                     : "border-[#E2DDD3] bg-[#FCFBF8] hover:border-[#CFC8BA]"
@@ -262,6 +269,8 @@ export function ImageLibraryWorkspace() {
                     <img
                       src={safeSrc}
                       alt={item.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-contain p-2 transition-transform duration-200 group-hover:scale-[1.02]"
                     />
                   ) : (
@@ -426,6 +435,7 @@ export function ImageLibraryWorkspace() {
                   <img
                     src={previewSrc}
                     alt={previewItem.name}
+                    decoding="async"
                     className="max-h-[60vh] w-auto rounded-[4px] object-contain shadow-[0_8px_24px_rgba(24,24,22,0.12)]"
                   />
                 )}

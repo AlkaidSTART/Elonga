@@ -10,6 +10,7 @@ import {
   WORKSPACE_NAV_GROUPS,
   WORKSPACE_ROUTES,
   isWorkspaceRouteActive,
+  preloadWorkspaceRoute,
   resolveWorkspaceRoute,
 } from "@/components/layout/workspace-routes";
 import { DEFAULT_WORKSPACE_PATH, PUBLIC_HOME_PATH } from "@/lib/auth/client-navigation";
@@ -140,7 +141,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
       cancelled = true;
       window.removeEventListener(PROFILE_UPDATED_EVENT, loadMe);
     };
-  }, [pathname]);
+  }, []);
 
   const activeRoute = resolveWorkspaceRoute(pathname);
   const ActiveView = activeRoute?.component;
@@ -183,6 +184,8 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
               <>
                 <Link
                   href={DEFAULT_WORKSPACE_PATH}
+                  onMouseEnter={() => preloadWorkspaceRoute(DEFAULT_WORKSPACE_PATH)}
+                  onFocus={() => preloadWorkspaceRoute(DEFAULT_WORKSPACE_PATH)}
                   onClick={(e) => handleNavClick(e, DEFAULT_WORKSPACE_PATH)}
                   className="flex items-center gap-2.5 whitespace-nowrap"
                 >
@@ -231,8 +234,14 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                           key={item.href}
                           href={item.href}
                           title={collapsed ? item.label : undefined}
-                          onMouseEnter={() => setHoveredHref(item.href)}
-                          onFocus={() => setHoveredHref(item.href)}
+                          onMouseEnter={() => {
+                            setHoveredHref(item.href);
+                            preloadWorkspaceRoute(item.href);
+                          }}
+                          onFocus={() => {
+                            setHoveredHref(item.href);
+                            preloadWorkspaceRoute(item.href);
+                          }}
                           onBlur={() =>
                             setHoveredHref((prev) => (prev === item.href ? null : prev))
                           }
@@ -324,6 +333,8 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                     href="/profile"
                     title="个人中心"
                     aria-label="个人中心"
+                    onMouseEnter={() => preloadWorkspaceRoute("/profile")}
+                    onFocus={() => preloadWorkspaceRoute("/profile")}
                     onClick={(e) => handleNavClick(e, "/profile")}
                     className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-transform duration-150 active:scale-95 ${
                       profileActive ? "" : "hover:bg-[#E5E0D5]"
@@ -343,6 +354,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                       <img
                         src={avatarDataUrl}
                         alt={currentUser?.name ?? "头像"}
+                        decoding="async"
                         className="relative z-10 h-6 w-6 rounded object-cover"
                       />
                     ) : (
@@ -379,6 +391,8 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                   <Link
                     href="/profile"
                     title="进入个人中心"
+                    onMouseEnter={() => preloadWorkspaceRoute("/profile")}
+                    onFocus={() => preloadWorkspaceRoute("/profile")}
                     onClick={(e) => handleNavClick(e, "/profile")}
                     className={`group relative flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 transition-transform duration-150 ease-out active:scale-[0.98] ${
                       profileActive ? "text-[#1B4D3E]" : "hover:bg-[#E5E0D5]/70"
@@ -408,6 +422,7 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                         <img
                           src={avatarDataUrl}
                           alt={currentUser?.name ?? "头像"}
+                          decoding="async"
                           className="h-7 w-7 shrink-0 rounded object-cover"
                         />
                       ) : (
@@ -599,6 +614,8 @@ export function AppShell({ children }: { children?: React.ReactNode }) {
                             <img
                               src={avatarDataUrl}
                               alt={currentUser?.name ?? "头像"}
+                              loading="lazy"
+                              decoding="async"
                               className="h-7 w-7 shrink-0 rounded object-cover"
                             />
                           ) : (

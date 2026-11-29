@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -48,14 +48,12 @@ function formatNumber(n?: number): string {
 
 export function HistoryWorkspace() {
   const router = useRouter();
-  const {
-    history,
-    selectFromHistory,
-    removeFromHistory,
-    togglePublished,
-    toggleViral,
-    updatePublishArchive,
-  } = useWorkbenchStore();
+  const history = useWorkbenchStore((s) => s.history);
+  const selectFromHistory = useWorkbenchStore((s) => s.selectFromHistory);
+  const removeFromHistory = useWorkbenchStore((s) => s.removeFromHistory);
+  const togglePublished = useWorkbenchStore((s) => s.togglePublished);
+  const toggleViral = useWorkbenchStore((s) => s.toggleViral);
+  const updatePublishArchive = useWorkbenchStore((s) => s.updatePublishArchive);
 
   const [query, setQuery] = useState("");
   const [filterMode, setFilterMode] = useState<FilterMode>("all");
@@ -75,20 +73,22 @@ export function HistoryWorkspace() {
     archived: true,
   });
 
-  const filtered = history.filter((item) => {
-    if (filterMode === "eligible" && !item.reviewState?.approvedAt) return false;
-    if (filterMode === "published" && !item.isPublished) return false;
-    if (filterMode === "archived" && !item.publishArchive?.archived) return false;
-    if (filterMode === "viral" && !item.isViral) return false;
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      item.topic.toLowerCase().includes(q) ||
-      item.body.toLowerCase().includes(q) ||
-      (item.activityTitle ?? "").toLowerCase().includes(q) ||
-      PLATFORMS[item.platform].name.includes(q)
-    );
-  });
+    return history.filter((item) => {
+      if (filterMode === "eligible" && !item.reviewState?.approvedAt) return false;
+      if (filterMode === "published" && !item.isPublished) return false;
+      if (filterMode === "archived" && !item.publishArchive?.archived) return false;
+      if (filterMode === "viral" && !item.isViral) return false;
+      if (!q) return true;
+      return (
+        item.topic.toLowerCase().includes(q) ||
+        item.body.toLowerCase().includes(q) ||
+        (item.activityTitle ?? "").toLowerCase().includes(q) ||
+        PLATFORMS[item.platform].name.includes(q)
+      );
+    });
+  }, [filterMode, history, query]);
 
   const handleOpenInEditor = (id: string) => {
     selectFromHistory(id);
