@@ -50,6 +50,7 @@ export function ImageLibraryPickerModal({
   }, [open, onClose]);
 
   const importedIdSet = useMemo(() => new Set(importedIds), [importedIds]);
+  const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const filteredItems = useMemo(
     () => filterImageLibraryItems(items, { query, source: sourceFilter }),
@@ -194,7 +195,7 @@ export function ImageLibraryPickerModal({
               ) : (
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3">
                   {filteredItems.map((item) => {
-                    const selected = selectedIds.includes(item.id);
+                    const selected = selectedIdSet.has(item.id);
                     const alreadyImported = importedIdSet.has(item.id);
                     const safeSrc = sanitizeImageSrc(item.dataUrl);
                     return (
@@ -202,7 +203,7 @@ export function ImageLibraryPickerModal({
                         key={item.id}
                         type="button"
                         onClick={() => toggleSelect(item.id)}
-                        className={`group flex flex-col overflow-hidden rounded border text-left transition ${
+                        className={`cv-auto-card group flex flex-col overflow-hidden rounded border text-left transition ${
                           selected
                             ? "border-[#1B4D3E] bg-[#E9F0ED]/35 ring-1 ring-[#1B4D3E]"
                             : "border-[#E2DDD3] bg-[#FCFBF8] hover:border-[#CFC8BA]"
@@ -214,6 +215,8 @@ export function ImageLibraryPickerModal({
                             <img
                               src={safeSrc}
                               alt={item.name}
+                              loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-contain p-1.5"
                             />
                           ) : (

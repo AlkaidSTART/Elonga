@@ -8,11 +8,12 @@ interface BrandLogoProps {
 export function BrandLogo({ size = 24, className = "" }: BrandLogoProps) {
   return (
     <Image
-      src="/elonga-logo.png"
+      src="/elonga-logo.webp"
       alt="Elonga"
       width={size}
       height={size}
-      priority
+      unoptimized
+      decoding="async"
       className={`shrink-0 object-contain select-none ${className}`}
     />
   );

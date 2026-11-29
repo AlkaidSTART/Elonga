@@ -56,9 +56,16 @@ function createEmptyForm(defaultDate = ""): ActivityFormState {
 
 export function OrganizationWorkspace() {
   const router = useRouter();
-  const { profile, activities, updateProfile, addActivity, updateActivity, deleteActivity } =
-    useOrganizationStore();
-  const { history, setSelectedActivityId, setTopic, setContentType } = useWorkbenchStore();
+  const profile = useOrganizationStore((s) => s.profile);
+  const activities = useOrganizationStore((s) => s.activities);
+  const updateProfile = useOrganizationStore((s) => s.updateProfile);
+  const addActivity = useOrganizationStore((s) => s.addActivity);
+  const updateActivity = useOrganizationStore((s) => s.updateActivity);
+  const deleteActivity = useOrganizationStore((s) => s.deleteActivity);
+  const history = useWorkbenchStore((s) => s.history);
+  const setSelectedActivityId = useWorkbenchStore((s) => s.setSelectedActivityId);
+  const setTopic = useWorkbenchStore((s) => s.setTopic);
+  const setContentType = useWorkbenchStore((s) => s.setContentType);
 
   const [orgForm, setOrgForm] = useState(profile);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -438,7 +445,7 @@ export function OrganizationWorkspace() {
               return (
                 <article
                   key={act.id}
-                  className="grid grid-cols-1 gap-4 py-6 transition-colors hover:bg-[#FCFBF8]/70 lg:grid-cols-12 lg:px-2"
+                  className="cv-auto-card grid grid-cols-1 gap-4 py-6 transition-colors hover:bg-[#FCFBF8]/70 lg:grid-cols-12 lg:px-2"
                 >
                   {/* Left Date & Status Rail */}
                   <div className="flex flex-row items-center gap-3 lg:col-span-2 lg:flex-col lg:items-start lg:gap-2">

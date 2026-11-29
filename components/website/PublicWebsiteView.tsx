@@ -455,7 +455,9 @@ export function PublicWebsiteView() {
                   alt={WEBSITE_HERO_MEDIA.alt}
                   fill
                   unoptimized
-                  priority
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   placeholder="blur"
                   blurDataURL={WEBSITE_HERO_MEDIA.blurDataURL}
                   sizes="100vw"
@@ -544,7 +546,9 @@ export function PublicWebsiteView() {
                   alt={WEBSITE_HERO_MEDIA.alt}
                   fill
                   unoptimized
-                  priority
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   placeholder="blur"
                   blurDataURL={WEBSITE_HERO_MEDIA.blurDataURL}
                   sizes="100vw"
@@ -606,7 +610,7 @@ export function PublicWebsiteView() {
           </section>
 
           {/* ACT II · Warm Editorial Feature Spread — March 2025 Canteen Action (#story) */}
-          <section id="story" className="scroll-mt-14 py-10 lg:py-16">
+          <section id="story" className="cv-auto-section scroll-mt-14 py-10 lg:py-16">
             <div className="mx-auto w-full max-w-[1140px] px-5 sm:px-8">
               <div className="flex flex-col justify-between gap-4 border-b border-[#2A2018]/12 pb-6 sm:flex-row sm:items-end">
                 <div>
@@ -752,7 +756,7 @@ export function PublicWebsiteView() {
           </section>
 
           {/* ACT III · Interactive Four-Domain Warm Editorial Showcase (#mission) */}
-          <section id="mission" className="scroll-mt-14 py-12 lg:py-18">
+          <section id="mission" className="cv-auto-section scroll-mt-14 py-12 lg:py-18">
             <div className="mx-auto w-full max-w-[1140px] px-5 sm:px-8">
               <div className="flex flex-col items-start justify-between gap-5 border-b border-[#2A2018]/12 pb-6 lg:flex-row lg:items-end">
                 <div>
@@ -890,7 +894,7 @@ export function PublicWebsiteView() {
           </section>
 
           {/* ACT IV · Warm Archival Institutional Registry Matrix (#about) */}
-          <section id="about" className="scroll-mt-14 py-12 lg:py-16">
+          <section id="about" className="cv-auto-section scroll-mt-14 py-12 lg:py-16">
             <div className="mx-auto w-full max-w-[1140px] px-5 sm:px-8">
               <div className="flex flex-col justify-between gap-4 border-b border-[#2A2018]/12 pb-6 lg:flex-row lg:items-end">
                 <div>
@@ -937,7 +941,7 @@ export function PublicWebsiteView() {
           </section>
 
           {/* ACT V · Sunlit Warm Stationery Correspondence Sheet (#contact) */}
-          <section id="contact" className="scroll-mt-14 pt-6 pb-18 lg:pb-24">
+          <section id="contact" className="cv-auto-section scroll-mt-14 pt-6 pb-18 lg:pb-24">
             <div className="mx-auto w-full max-w-[1140px] px-5 sm:px-8">
               {/* Consistent Section Masthead */}
               <div className="flex flex-col justify-between gap-4 border-b border-[#2A2018]/12 pb-6 sm:flex-row sm:items-end">

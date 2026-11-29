@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { AnimatePresence } from "framer-motion";
 import {
@@ -28,8 +29,14 @@ import {
   type AnalyticsPlatformScope,
 } from "@/store/useAnalyticsChatStore";
 import { useWorkbenchStore } from "@/store/useWorkbenchStore";
-import { AnalyticsImportModal } from "./AnalyticsImportModal";
-import { AnalyticsLedgerDrawer } from "./AnalyticsLedgerDrawer";
+
+const loadAnalyticsImportModal = () =>
+  import("./AnalyticsImportModal").then((mod) => mod.AnalyticsImportModal);
+const loadAnalyticsLedgerDrawer = () =>
+  import("./AnalyticsLedgerDrawer").then((mod) => mod.AnalyticsLedgerDrawer);
+
+const AnalyticsImportModal = dynamic(loadAnalyticsImportModal, { ssr: false });
+const AnalyticsLedgerDrawer = dynamic(loadAnalyticsLedgerDrawer, { ssr: false });
 
 const PLATFORM_IDS: PlatformId[] = ["douyin", "toutiao", "xiaohongshu", "wechat"];
 
@@ -71,16 +78,16 @@ export function AnalyticsWorkspace() {
   const router = useRouter();
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  const { history, modelConfig, batchSyncPublishMetrics } = useWorkbenchStore();
-  const {
-    sessions,
-    activeSessionId,
-    createSession,
-    selectSession,
-    deleteSession,
-    setSessionPlatformScope,
-    appendMessage,
-  } = useAnalyticsChatStore();
+  const history = useWorkbenchStore((s) => s.history);
+  const modelConfig = useWorkbenchStore((s) => s.modelConfig);
+  const batchSyncPublishMetrics = useWorkbenchStore((s) => s.batchSyncPublishMetrics);
+  const sessions = useAnalyticsChatStore((s) => s.sessions);
+  const activeSessionId = useAnalyticsChatStore((s) => s.activeSessionId);
+  const createSession = useAnalyticsChatStore((s) => s.createSession);
+  const selectSession = useAnalyticsChatStore((s) => s.selectSession);
+  const deleteSession = useAnalyticsChatStore((s) => s.deleteSession);
+  const setSessionPlatformScope = useAnalyticsChatStore((s) => s.setSessionPlatformScope);
+  const appendMessage = useAnalyticsChatStore((s) => s.appendMessage);
 
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -103,10 +110,10 @@ export function AnalyticsWorkspace() {
       const m = item.publishArchive?.metrics;
       return Boolean(
         m &&
-          (m.views !== undefined ||
-            m.likes !== undefined ||
-            m.comments !== undefined ||
-            m.shares !== undefined),
+        (m.views !== undefined ||
+          m.likes !== undefined ||
+          m.comments !== undefined ||
+          m.shares !== undefined),
       );
     });
   }, [history]);
@@ -404,6 +411,8 @@ export function AnalyticsWorkspace() {
           <div className="flex items-center gap-3">
             <button
               type="button"
+              onMouseEnter={() => void loadAnalyticsLedgerDrawer()}
+              onFocus={() => void loadAnalyticsLedgerDrawer()}
               onClick={() => setLedgerOpen(true)}
               className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs font-medium text-[#57534E] transition hover:bg-[#EFECE4] hover:text-[#181816]"
             >
@@ -413,6 +422,8 @@ export function AnalyticsWorkspace() {
 
             <button
               type="button"
+              onMouseEnter={() => void loadAnalyticsImportModal()}
+              onFocus={() => void loadAnalyticsImportModal()}
               onClick={() => setImportModalOpen(true)}
               className="inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium text-[#1B4D3E] transition hover:bg-[#E9F0ED]"
             >
@@ -545,7 +556,7 @@ export function AnalyticsWorkspace() {
                               }
                             >
                               {msg.mode === "ai"
-                                ? msg.model ?? modelConfig.textModel
+                                ? (msg.model ?? modelConfig.textModel)
                                 : "本地分析降级"}
                             </span>
                             {msg.latencyMs !== undefined && (

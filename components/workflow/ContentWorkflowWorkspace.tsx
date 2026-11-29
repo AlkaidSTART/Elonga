@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -35,7 +36,7 @@ import { evaluatePublishReview } from "@/lib/publish-review";
 import { isAllowedRasterImageType } from "@/lib/url-safety";
 import type { DouyinTrendInsights } from "@/lib/skills/types";
 import { getPlatformWritingSkill } from "@/lib/skills/platform-writing-skills";
-import { processWorkflowImage } from "@/lib/workflow-image-processor";
+import { encodeCanvasToWebpDataUrl } from "@/lib/image-encoding";
 import {
   buildPublishableBody,
   buildPublishableFullText,
@@ -54,12 +55,30 @@ import {
 } from "@/lib/document-exporter";
 import type { AutoRedactCategory } from "@/lib/auto-redact";
 import type { ImageLibraryItem, ImageLibrarySource } from "@/lib/image-library";
-import { RedactionAndReviewPanel } from "@/components/compliance/RedactionAndReviewPanel";
-import { ImageLibraryPickerModal } from "@/components/image-library/ImageLibraryPickerModal";
 import { useImageLibraryStore } from "@/store/useImageLibraryStore";
 import type { Style2DPreset } from "@/store/useImageStudioStore";
 import { useOrganizationStore } from "@/store/useOrganizationStore";
 import { useWorkbenchStore } from "@/store/useWorkbenchStore";
+
+const loadRedactionAndReviewPanel = () =>
+  import("@/components/compliance/RedactionAndReviewPanel").then(
+    (mod) => mod.RedactionAndReviewPanel,
+  );
+const loadImageLibraryPickerModal = () =>
+  import("@/components/image-library/ImageLibraryPickerModal").then(
+    (mod) => mod.ImageLibraryPickerModal,
+  );
+
+const RedactionAndReviewPanel = dynamic(loadRedactionAndReviewPanel, {
+  ssr: false,
+  loading: () => (
+    <div className="py-12 text-center font-mono text-xs text-[#8C857B]">
+      正在加载审查与脱敏面板…
+    </div>
+  ),
+});
+
+const ImageLibraryPickerModal = dynamic(loadImageLibraryPickerModal, { ssr: false });
 
 interface WorkflowImageItem {
   id: string;
@@ -229,7 +248,7 @@ function createSampleImageDataUrl(label: string, accent: string): string {
     }
   });
 
-  return canvas.toDataURL("image/png");
+  return encodeCanvasToWebpDataUrl(canvas);
 }
 
 type WorkflowStage =
@@ -294,11 +313,7 @@ export function ContentWorkflowWorkspace() {
   } = useWorkbenchStore();
 
   const { profile: orgProfile, activities } = useOrganizationStore();
-  const {
-    items: libraryItems,
-    pendingImportIds,
-    consumePendingImportIds,
-  } = useImageLibraryStore();
+  const { items: libraryItems, pendingImportIds, consumePendingImportIds } = useImageLibraryStore();
 
   const selectedActivity = useMemo(
     () => activities.find((a) => a.id === selectedActivityId) ?? null,
@@ -319,9 +334,7 @@ export function ContentWorkflowWorkspace() {
     const { items: libItems, pendingImportIds: queuedIds } = useImageLibraryStore.getState();
     if (queuedIds.length === 0) return [];
     const idSet = new Set(queuedIds);
-    return libItems
-      .filter((item) => idSet.has(item.id))
-      .map(createWorkflowImageFromLibraryItem);
+    return libItems.filter((item) => idSet.has(item.id)).map(createWorkflowImageFromLibraryItem);
   });
   const [stage, setStage] = useState<WorkflowStage>("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -331,6 +344,7 @@ export function ContentWorkflowWorkspace() {
 
   const [platformMenuOpen, setPlatformMenuOpen] = useState(false);
   const [libraryPickerOpen, setLibraryPickerOpen] = useState(false);
+  const [libraryPickerMounted, setLibraryPickerMounted] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [optionsExpanded, setOptionsExpanded] = useState(false);
   const [titlesExpanded, setTitlesExpanded] = useState(false);
@@ -482,6 +496,8 @@ export function ContentWorkflowWorkspace() {
   const processAllImages = async (): Promise<WorkflowImageItem[]> => {
     if (images.length === 0) return [];
     const updatedList: WorkflowImageItem[] = [];
+    let processWorkflowImageFn:
+      typeof import("@/lib/workflow-image-processor").processWorkflowImage | null = null;
 
     for (const item of images) {
       if (item.fromLibrarySource && !item.enableRedact && !item.enableStylize) {
@@ -490,7 +506,11 @@ export function ContentWorkflowWorkspace() {
       }
       updateImageItem(item.id, { status: "processing", processNote: "处理中" });
       try {
-        const res = await processWorkflowImage(
+        if (!processWorkflowImageFn) {
+          const mod = await import("@/lib/workflow-image-processor");
+          processWorkflowImageFn = mod.processWorkflowImage;
+        }
+        const res = await processWorkflowImageFn(
           item.originalUrl,
           item.width,
           item.height,
@@ -906,6 +926,8 @@ export function ContentWorkflowWorkspace() {
                     <img
                       src={item.processedUrl}
                       alt={item.name}
+                      loading="lazy"
+                      decoding="async"
                       className="h-11 w-11 shrink-0 rounded border border-[#E2DDD3] object-cover"
                     />
                     <div className="min-w-0 flex-1 space-y-1">
@@ -1049,7 +1071,9 @@ export function ContentWorkflowWorkspace() {
                                     {meta.tagline}
                                   </div>
                                 </div>
-                                {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#1B4D3E]" />}
+                                {active && (
+                                  <Check className="h-3.5 w-3.5 shrink-0 text-[#1B4D3E]" />
+                                )}
                               </button>
                             );
                           })}
@@ -1079,7 +1103,12 @@ export function ContentWorkflowWorkspace() {
                 {/* Import From Image Library Button */}
                 <button
                   type="button"
-                  onClick={() => setLibraryPickerOpen(true)}
+                  onMouseEnter={() => void loadImageLibraryPickerModal()}
+                  onFocus={() => void loadImageLibraryPickerModal()}
+                  onClick={() => {
+                    setLibraryPickerMounted(true);
+                    setLibraryPickerOpen(true);
+                  }}
                   className="inline-flex items-center gap-1.5 rounded border border-transparent px-2.5 py-1.5 text-xs font-medium text-[#57534E] transition hover:bg-[#EFECE4] hover:text-[#181816]"
                 >
                   <Images className="h-3.5 w-3.5" />
@@ -1353,6 +1382,12 @@ export function ContentWorkflowWorkspace() {
                       <button
                         key={t.id}
                         type="button"
+                        onMouseEnter={() => {
+                          if (t.id === "compliance") void loadRedactionAndReviewPanel();
+                        }}
+                        onFocus={() => {
+                          if (t.id === "compliance") void loadRedactionAndReviewPanel();
+                        }}
                         onClick={() => setRightTab(t.id)}
                         className={`relative pb-3 text-xs font-medium transition ${
                           active ? "text-[#1B4D3E]" : "text-[#78716C] hover:text-[#181816]"
@@ -1371,9 +1406,7 @@ export function ContentWorkflowWorkspace() {
                   <button
                     type="button"
                     onClick={() => void handleExportDocx()}
-                    disabled={
-                      isExportingDocx || Boolean(reviewReport && !reviewReport.isEligible)
-                    }
+                    disabled={isExportingDocx || Boolean(reviewReport && !reviewReport.isEligible)}
                     className="inline-flex items-center gap-1 rounded border border-[#D5CFC3] bg-[#FCFBF8] px-2 py-1 text-[11px] font-medium text-[#57534E] transition hover:border-[#181816] hover:text-[#181816] disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     {isExportingDocx && <Loader2 className="h-3 w-3 animate-spin" />}
@@ -1459,9 +1492,7 @@ export function ContentWorkflowWorkspace() {
                         type="button"
                         onClick={() => setDocViewMode("edit")}
                         className={`rounded-[3px] px-2.5 py-0.5 text-xs font-medium transition ${
-                          docViewMode === "edit"
-                            ? "bg-[#FCFBF8] text-[#181816]"
-                            : "text-[#78716C]"
+                          docViewMode === "edit" ? "bg-[#FCFBF8] text-[#181816]" : "text-[#78716C]"
                         }`}
                       >
                         编辑
@@ -1560,6 +1591,8 @@ export function ContentWorkflowWorkspace() {
                                 <img
                                   src={block.image.dataUrl}
                                   alt={block.image.caption || block.image.name}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="mx-auto max-h-96 rounded border border-[#E2DDD3] object-contain"
                                 />
                                 {block.image.caption && (
@@ -1624,12 +1657,14 @@ export function ContentWorkflowWorkspace() {
         </AnimatePresence>
       </div>
 
-      <ImageLibraryPickerModal
-        open={libraryPickerOpen}
-        importedIds={importedLibraryIds}
-        onClose={() => setLibraryPickerOpen(false)}
-        onConfirm={handleImportFromLibrary}
-      />
+      {(libraryPickerMounted || libraryPickerOpen) && (
+        <ImageLibraryPickerModal
+          open={libraryPickerOpen}
+          importedIds={importedLibraryIds}
+          onClose={() => setLibraryPickerOpen(false)}
+          onConfirm={handleImportFromLibrary}
+        />
+      )}
     </div>
   );
 }

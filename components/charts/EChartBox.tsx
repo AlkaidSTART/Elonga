@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { ECharts, EChartsOption } from "echarts";
+import type { EChartsOption } from "echarts";
+import type { ECharts } from "./echarts-runtime";
 
 interface EChartBoxProps {
   option: EChartsOption;
@@ -9,19 +10,45 @@ interface EChartBoxProps {
 }
 
 export function EChartBox({ option, className = "h-72 w-full" }: EChartBoxProps) {
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<ECharts | null>(null);
   const latestOptionRef = useRef<EChartsOption>(option);
+  const [shouldLoad, setShouldLoad] = useState(() => typeof IntersectionObserver === "undefined");
   const [ready, setReady] = useState(false);
 
+  // Lazy-activate ECharts runtime when the chart approaches the viewport
   useEffect(() => {
+    if (shouldLoad) return;
+    const target = wrapperRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") {
+      setShouldLoad(true);
+      return;
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "200px 0px" },
+    );
+
+    io.observe(target);
+    return () => io.disconnect();
+  }, [shouldLoad]);
+
+  useEffect(() => {
+    if (!shouldLoad) return;
     const el = containerRef.current;
     if (!el) return;
 
     let cancelled = false;
     let observer: ResizeObserver | null = null;
 
-    void import("echarts").then((echarts) => {
+    void import("./echarts-runtime").then(({ echarts }) => {
       if (cancelled || !containerRef.current) return;
 
       const instance = echarts.init(containerRef.current);
@@ -41,7 +68,7 @@ export function EChartBox({ option, className = "h-72 w-full" }: EChartBoxProps)
       chartRef.current?.dispose();
       chartRef.current = null;
     };
-  }, []);
+  }, [shouldLoad]);
 
   useEffect(() => {
     latestOptionRef.current = option;
@@ -50,7 +77,7 @@ export function EChartBox({ option, className = "h-72 w-full" }: EChartBoxProps)
   }, [option]);
 
   return (
-    <div className={`relative ${className}`}>
+    <div ref={wrapperRef} className={`relative ${className}`}>
       {!ready && (
         <div
           aria-hidden="true"

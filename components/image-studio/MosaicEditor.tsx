@@ -24,10 +24,8 @@ import {
   type AutoRedactCategory,
   type DetectedRegion,
 } from "@/lib/auto-redact";
-import {
-  buildLibraryImageCaption,
-  buildLibraryImageName,
-} from "@/lib/image-library";
+import { buildLibraryImageCaption, buildLibraryImageName } from "@/lib/image-library";
+import { encodeCanvasToWebpDataUrl, getImageExtensionFromSrc } from "@/lib/image-encoding";
 import { renderRedactedCanvas } from "@/lib/mosaic-canvas";
 import { useImageLibraryStore } from "@/store/useImageLibraryStore";
 import {
@@ -593,7 +591,7 @@ export function MosaicEditor() {
   const saveCurrentCanvasToLibrary = (): string | null => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
-    const dataUrl = canvas.toDataURL("image/png");
+    const dataUrl = encodeCanvasToWebpDataUrl(canvas);
     const { created } = saveImageToLibrary({
       name: buildLibraryImageName(imageMeta?.name, "mosaic"),
       caption: buildLibraryImageCaption(imageMeta?.name, "mosaic"),
@@ -623,7 +621,8 @@ export function MosaicEditor() {
     if (!dataUrl) return;
     const link = document.createElement("a");
     const baseName = imageMeta?.name?.replace(/\.[^.]+$/, "") || "image";
-    link.download = `${baseName}_打码.png`;
+    const ext = getImageExtensionFromSrc(dataUrl);
+    link.download = `${baseName}_打码.${ext}`;
     link.href = dataUrl;
     link.click();
   };

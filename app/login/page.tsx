@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import { preload } from "react-dom";
 import { LoginCard } from "@/components/auth/LoginCard";
 
 const LOGIN_HERO_BLUR_DATA_URL =
@@ -27,6 +28,17 @@ function LoginCardFallback() {
 }
 
 export default function LoginPage() {
+  preload("/elonga-logo.webp", {
+    as: "image",
+    type: "image/webp",
+  });
+  preload("/images/login-hero.webp", {
+    as: "image",
+    type: "image/webp",
+    media: "(min-width: 1024px)",
+    fetchPriority: "high",
+  });
+
   return (
     <div className="grid min-h-screen w-full grid-cols-1 bg-[#F6F4EF] lg:grid-cols-12">
       {/* Left Pure Illustration Panel */}
@@ -36,10 +48,12 @@ export default function LoginPage() {
           alt="昆明市官渡区晨希公益服务中心志愿者陪伴儿童学习插画"
           fill
           unoptimized
-          loading="lazy"
+          loading="eager"
+          fetchPriority="high"
           decoding="async"
           placeholder="blur"
           blurDataURL={LOGIN_HERO_BLUR_DATA_URL}
+          sizes="50vw"
           className="object-cover object-center"
         />
       </aside>
