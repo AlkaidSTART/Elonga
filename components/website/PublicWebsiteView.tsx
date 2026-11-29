@@ -247,7 +247,7 @@ export function PublicWebsiteView() {
 
   const prefersReducedMotion = useReducedMotion();
 
-  const heroRef = useRef<HTMLElement | null>(null);
+  const heroRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress: heroScrollProgress } = useScroll({
     target: heroRef,
     offset: ["start start", "end start"],
@@ -255,12 +255,7 @@ export function PublicWebsiteView() {
   const heroBgY = useTransform(
     heroScrollProgress,
     [0, 1],
-    ["0%", prefersReducedMotion ? "0%" : "7%"],
-  );
-  const heroBgScale = useTransform(
-    heroScrollProgress,
-    [0, 1],
-    [1, prefersReducedMotion ? 1 : 1.035],
+    ["0%", prefersReducedMotion ? "0%" : "5%"],
   );
 
   const prologueRef = useRef<HTMLDivElement | null>(null);
@@ -445,12 +440,15 @@ export function PublicWebsiteView() {
 
         <main id="top" className="relative z-10 flex-1">
           {/* ACT I · Full-Bleed Sunlit Canteen Illustration Hero */}
-          <section ref={heroRef} className="relative overflow-hidden">
+          <section className="relative">
             {/* Desktop / Tablet Full-Bleed Sunlit Canvas */}
-            <div className="relative hidden md:flex md:min-h-[600px] md:flex-col md:justify-center lg:h-[min(78svh,710px)] lg:min-h-[610px]">
+            <div
+              ref={heroRef}
+              className="relative hidden overflow-hidden md:flex md:min-h-[600px] md:flex-col md:justify-center lg:h-[min(78svh,710px)] lg:min-h-[610px]"
+            >
               <motion.div
-                style={{ y: heroBgY, scale: heroBgScale }}
-                className="pointer-events-none absolute inset-0 origin-center will-change-transform"
+                style={{ y: heroBgY }}
+                className="pointer-events-none absolute inset-x-0 -top-[10%] -bottom-[4%] will-change-transform"
               >
                 <Image
                   src={WEBSITE_HERO_MEDIA.src}
@@ -461,7 +459,7 @@ export function PublicWebsiteView() {
                   placeholder="blur"
                   blurDataURL={WEBSITE_HERO_MEDIA.blurDataURL}
                   sizes="100vw"
-                  className="object-cover object-[66%_72%]"
+                  className="object-cover object-[66%_70%]"
                 />
               </motion.div>
 
@@ -564,7 +562,7 @@ export function PublicWebsiteView() {
             </div>
 
             {/* Seamless Flush Warm-Paper Factual Ribbon */}
-            <div className="relative z-10 border-y border-[#E5D7C3] bg-[#FFFDF8]/65 backdrop-blur-xs">
+            <div className="relative z-10 border-y border-[#E5D7C3] bg-[#FFFDF8]">
               <dl className="mx-auto grid max-w-[1140px] grid-cols-1 divide-y divide-[#E5D7C3] px-5 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-8">
                 {HERO_METRICS.map((metric) => (
                   <div
