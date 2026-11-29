@@ -14,6 +14,7 @@ import {
   Loader2,
   Lock,
   Mail,
+  Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import {
@@ -22,6 +23,12 @@ import {
   performHardAuthNavigation,
 } from "@/lib/auth/client-navigation";
 import { clearWorkspaceBootPending, markWorkspaceBootPending } from "@/lib/auth/workspace-boot";
+
+const ADMIN_DEMO_ACCOUNT = {
+  role: "管理员",
+  account: "admin@elonga.cn",
+  password: "elonga2026",
+} as const;
 
 export function LoginCard() {
   const searchParams = useSearchParams();
@@ -92,6 +99,14 @@ export function LoginCard() {
       setSubmitting(false);
     }
   };
+
+  const applyAdminDemoAccount = () => {
+    setAccount(ADMIN_DEMO_ACCOUNT.account);
+    setPassword(ADMIN_DEMO_ACCOUNT.password);
+    setError(null);
+  };
+
+  const isAdminDemoSelected = account === ADMIN_DEMO_ACCOUNT.account;
 
   return (
     <motion.div
@@ -251,6 +266,50 @@ export function LoginCard() {
           )}
         </button>
       </form>
+
+      {/* Admin Demo Quick Fill */}
+      <div className="mt-8">
+        <div className="mb-3 flex items-center gap-2.5">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#8C857B]">
+            <Sparkles className="h-3 w-3 text-[#B85D3B]" />
+            演示账号快捷填充
+          </span>
+          <span className="h-px flex-1 bg-[#E5DFD3]" />
+        </div>
+
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={applyAdminDemoAccount}
+          className={`group relative flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-60 ${
+            isAdminDemoSelected
+              ? "border-[#1B4D3E]/45 bg-[#E9F0ED]/70 shadow-[0_2px_8px_-2px_rgba(27,77,62,0.12)]"
+              : "border-[#E5DFD3] bg-white/55 hover:-translate-y-0.5 hover:border-[#CFC8BA] hover:bg-white/95 hover:shadow-[0_4px_12px_-4px_rgba(24,24,22,0.08)]"
+          }`}
+        >
+          <div className="min-w-0">
+            <div
+              className={`text-xs font-medium transition-colors ${
+                isAdminDemoSelected ? "text-[#1B4D3E]" : "text-[#181816] group-hover:text-[#1B4D3E]"
+              }`}
+            >
+              {ADMIN_DEMO_ACCOUNT.role}
+            </div>
+            <div className="mt-0.5 truncate font-mono text-[11px] text-[#8C857B]">
+              {ADMIN_DEMO_ACCOUNT.account}
+            </div>
+          </div>
+          <span
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full transition-all ${
+              isAdminDemoSelected
+                ? "bg-[#1B4D3E] text-white"
+                : "bg-[#EFECE4] text-transparent group-hover:bg-[#E9F0ED] group-hover:text-[#1B4D3E]"
+            }`}
+          >
+            <Check className="h-2.5 w-2.5 stroke-[3]" />
+          </span>
+        </button>
+      </div>
 
       {/* Full-screen Warm Editorial Studio Transition Overlay (First-Login -> Workspace) */}
       <AnimatePresence>
