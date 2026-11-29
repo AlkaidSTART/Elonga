@@ -1,294 +1,245 @@
-export interface RegistryField {
+export interface RegistryRow {
   key: string;
   label: string;
   value: string;
   monospace?: boolean;
-  highlight?: boolean;
-  fullWidth?: boolean;
+  copyable?: boolean;
 }
 
-export interface ServiceDomainItem {
-  id: "jiekun" | "fulao" | "jiugu" | "zhucan";
+export interface ServiceDomain {
+  id: "fulao" | "jiekun" | "jiugu" | "zhucan";
   index: string;
   title: string;
-  englishLabel: string;
-  summary: string;
-  focusTag?: string;
-  isCurrentFocus: boolean;
+  subtitle: string;
+  description: string;
+  isPrimaryFocus: boolean;
+  imagePath: string;
+  imageAlt: string;
+  imageCaption: string;
 }
 
-export interface BeneficiarySite {
+export interface StoryChapter {
+  index: string;
+  heading: string;
+  body: string;
+}
+
+export interface BeneficiaryCanteen {
   id: string;
   name: string;
-  district: string;
-  supplies: string;
-  volunteerWork: string;
-}
-
-export interface ActionTimelineStep {
-  step: string;
-  title: string;
+  location: string;
   detail: string;
 }
 
-export interface PublicActionStory {
+export interface ContactTopic {
   id: string;
-  dateLabel: string;
-  publishedDate: string;
-  title: string;
-  subtitle: string;
-  sourceName: string;
-  summary: string;
-  beneficiaries: BeneficiarySite[];
-  timeline: ActionTimelineStep[];
-  leaderQuote: {
-    quote: string;
-    speaker: string;
-    role: string;
-  };
-  imagePath: string;
-  imageAlt: string;
-  imageDisclaimer: string;
+  label: string;
+  smsDraft: string;
 }
 
-export interface OrganizationIdentity {
-  fullName: string;
-  shortName: string;
-  englishSubtitle: string;
-  creditCode: string;
-  legalRepresentative: string;
-  representativeTitle: string;
-  establishedDate: string;
-  registeredCapital: string;
-  registeredAddress: string;
-  registrationAuthority: string;
-  businessScope: string;
-  statusLabel: string;
-  validUntil: string;
-  phoneRaw: string;
-  heroTagline: string;
-  heroLead: string;
-  heroDescription: string;
-}
-
-export const CHENXI_ORGANIZATION: OrganizationIdentity = {
+export const CHENXI_ORG = {
   fullName: "昆明市官渡区晨希公益服务中心",
   shortName: "晨希公益",
-  englishSubtitle: "CHENXI PUBLIC WELFARE SERVICE CENTER · GUANDU, KUNMING",
+  regionLabel: "云南 · 昆明官渡",
   creditCode: "52530111MJT441289A",
   legalRepresentative: "武志国",
-  representativeTitle: "法定代表人 / 理事长",
+  representativeRole: "法定代表人 / 理事长",
   establishedDate: "2024年5月8日",
   registeredCapital: "3万元",
   registeredAddress: "云南省昆明市官渡区广福路银海幸福广场A座10楼",
-  registrationAuthority: "官渡区民政局",
+  registrationAuthority: "昆明市官渡区民政局",
+  registrationAuthorityShort: "官渡区民政局",
   businessScope: "开展济困、扶老、救孤、助残等公益服务活动",
   statusLabel: "正常",
   validUntil: "2028年5月7日",
   phoneRaw: "17844566683",
-  heroTagline: "晨光所至，烟火常暖",
-  heroLead: "立足昆明官渡，以务实行动陪伴社区长者与需要帮助的邻里。",
-  heroDescription:
-    "昆明市官渡区晨希公益服务中心系经官渡区民政局依法登记成立的公益服务机构，围绕济困、扶老、救孤、助残四大领域开展基层公益服务，当前重点关注社区老年助餐与扶老公益实践。",
-};
+  heroHeadlineTop: "晨光里的",
+  heroHeadlineBottom: "那一碗热饭",
+  heroLead:
+    "昆明市官渡区晨希公益服务中心立足官渡、扎根社区，围绕济困、扶老、救孤、助残开展务实公益行动，把温和而长久的陪伴落进邻里的日常烟火。",
+  prologueQuote:
+    "公益不必是遥远的宏大叙事。对许多社区长者而言，它可以是中午端上桌的一碗热米饭，也可以是食堂后厨里多出的一双搭把手。",
+} as const;
 
-export const HERO_KEY_FACTS = [
-  {
-    label: "登记成立",
-    value: "2024.05.08",
-    note: "官渡区民政局依法核准登记",
-  },
-  {
-    label: "服务范围",
-    value: "4 大领域",
-    note: "济困 · 扶老 · 救孤 · 助残",
-  },
-  {
-    label: "机构存续",
-    value: "登记正常",
-    note: "有效期限至 2028 年 5 月 7 日",
-  },
-] as const;
+export const HERO_VISUAL = {
+  imagePath: "/images/chenxi-hero-cinema.webp",
+  imageAlt: "清晨暖光洒入昆明社区食堂木桌与热米饭的电影感纪实摄影",
+} as const;
 
-export const FEATURED_PUBLIC_ACTION: PublicActionStory = {
-  id: "guandu-elderly-canteen-2025-03",
+export const ELDERLY_CANTEEN_STORY = {
   dateLabel: "2025年3月",
   publishedDate: "2025年3月13日",
-  title: "助力老年幸福食堂公益行动",
-  subtitle: "定向捐赠米油物资 · 现场志愿备餐与送餐",
   sourceName: "官渡区人民政府官网",
-  summary:
-    "2025年3月，昆明市官渡区晨希公益服务中心深入官渡区基层社区，先后向双龙桥社区老年幸福食堂与佴家湾社区老年幸福食堂捐赠大米和食用油，直接用于食堂日常烹饪以缓解食材采购压力；捐赠结束后，机构人员随即作为志愿者留在食堂协助备餐与送餐，将物资帮扶与一线陪伴落到实处。",
+  title: "助力老年幸福食堂公益行动",
+  lead: "把米和油送进社区后厨，再留下来把热饭端到老人手边。",
+  wideImagePath: "/images/chenxi-canteen-kitchen.webp",
+  wideImageAlt: "晨光中的社区老年幸福食堂备餐台、大米与食用油纪实画面",
+  portraitImagePath: "/images/chenxi-volunteer-warmth.webp",
+  portraitImageAlt: "志愿者在晨光木桌前为社区长者轻手端上热饭的温暖瞬间",
+  chapters: [
+    {
+      index: "一",
+      heading: "把米和油，送到最需要的社区后厨",
+      body: "2025年3月，昆明市官渡区晨希公益服务中心先后走进双龙桥社区老年幸福食堂与佴家湾社区老年幸福食堂，定向捐赠大米和食用油。这批物资直接投入两座食堂的日常烹饪，实实在在缓解了社区助餐点的食材采购压力。",
+    },
+    {
+      index: "二",
+      heading: "送完物资，留下来一起备餐与送餐",
+      body: "物资送达并非行动的终点。捐赠结束后，中心工作人员没有匆匆离开，而是作为志愿者留在食堂一线，与社区伙伴一起协助备餐、分餐和送餐，把对长者的惦念落在一餐一饭的细微处。",
+    },
+  ] satisfies StoryChapter[],
   beneficiaries: [
     {
       id: "shuanglongqiao",
       name: "双龙桥社区老年幸福食堂",
-      district: "昆明市官渡区",
-      supplies: "定向捐赠日常烹饪所需大米与食用油，缓解食堂食材采购压力",
-      volunteerWork: "机构工作人员现场担任志愿者，参与老人餐食备餐与送餐协助",
+      location: "昆明市官渡区",
+      detail: "捐赠日常烹饪所需大米与食用油，并由中心人员现场志愿协助备餐与送餐。",
     },
     {
       id: "erjiawan",
       name: "佴家湾社区老年幸福食堂",
-      district: "昆明市官渡区",
-      supplies: "定向捐赠日常烹饪所需大米与食用油，保障社区助餐稳定供应",
-      volunteerWork: "捐赠完成后留驻食堂一线，协同开展备餐分装与送餐服务",
+      location: "昆明市官渡区",
+      detail: "定向捐赠米油保障日常助餐供应，捐赠后留驻食堂一线参与备餐送餐服务。",
     },
-  ],
-  timeline: [
-    {
-      step: "01",
-      title: "米油物资定向送达",
-      detail:
-        "面向双龙桥社区老年幸福食堂、佴家湾社区老年幸福食堂捐赠大米和食用油，直接投入食堂日常餐食烹饪，切实减轻社区食堂食材采购负担。",
-    },
-    {
-      step: "02",
-      title: "一线志愿备餐送餐",
-      detail:
-        "不止于物资交付——捐赠完成后，中心工作人员主动换上志愿角色，协助社区食堂完成备餐与送餐工作，陪伴长者吃上安心热饭。",
-    },
-    {
-      step: "03",
-      title: "政府官网公开记录",
-      detail:
-        "本次公益行动获官渡区人民政府官网于 2025 年 3 月 13 日公开发布报道，理事长武志国现场表态将持续关注老年助餐公益事业。",
-    },
-  ],
-  leaderQuote: {
+  ] satisfies BeneficiaryCanteen[],
+  leaderStatement: {
     quote: "未来将持续关注老年助餐公益事业。",
     speaker: "武志国",
-    role: "昆明市官渡区晨希公益服务中心 理事长 / 法定代表人",
+    role: "昆明市官渡区晨希公益服务中心 理事长",
   },
-  imagePath: "/images/chenxi-canteen-story.webp",
-  imageAlt: "社区老年幸福食堂晨间备餐与米油捐赠主题编辑插画",
-  imageDisclaimer:
-    "画面为公益主题艺术插画。官渡区人民政府官网报道原文未附可下载独立照片，如需核验或获取活动现场历史影像资料，欢迎联系中心（17844566683）或官渡区民政局。",
-};
+} as const;
 
-export const SERVICE_DOMAINS: ServiceDomainItem[] = [
+export const SERVICE_DOMAINS: ServiceDomain[] = [
   {
     id: "fulao",
     index: "01",
     title: "扶老",
-    englishLabel: "ELDERLY CARE",
-    summary:
-      "聚焦社区老年助餐与日常关怀，围绕老年幸福食堂提供米油等基础食材支持及备餐、送餐志愿协同，让社区长者就近吃上安心热饭。",
-    focusTag: "当前重点关注",
-    isCurrentFocus: true,
+    subtitle: "当前深耕方向 · 社区老年助餐",
+    description:
+      "聚焦社区长者的日常就餐与晚年陪伴，持续关注老年幸福食堂运转，通过米油等基础食材支持与一线备餐、送餐志愿协同，让家门口的一餐热饭更稳、更暖。",
+    isPrimaryFocus: true,
+    imagePath: "/images/chenxi-volunteer-warmth.webp",
+    imageAlt: "社区扶老助餐与日常陪伴画面",
+    imageCaption: "一餐一饭的细水长流，是社区扶老最踏实的落点。",
   },
   {
     id: "jiekun",
     index: "02",
     title: "济困",
-    englishLabel: "COMMUNITY RELIEF",
-    summary:
-      "面向官渡区及周边存在阶段性生活困难的家庭与个体，依法开展务实的生活物资帮扶与社区支持服务。",
-    isCurrentFocus: false,
+    subtitle: "法定服务领域 · 邻里帮扶",
+    description:
+      "面向官渡区及周边遭遇阶段性生活困难的家庭与个体，依法开展务实的生活物资帮扶与社区支持，在急难时刻搭一把手。",
+    isPrimaryFocus: false,
+    imagePath: "/images/chenxi-canteen-kitchen.webp",
+    imageAlt: "社区生活物资筹备与暖光厨房画面",
+    imageCaption: "立足基层真实所需，让生活帮扶直抵烟火日常。",
   },
   {
     id: "jiugu",
     index: "03",
     title: "救孤",
-    englishLabel: "CHILD SUPPORT",
-    summary:
-      "在登记业务范围内关注困境与孤残儿童的成长关怀需求，坚持尊重受助者隐私与尊严的帮扶原则。",
-    isCurrentFocus: false,
+    subtitle: "法定服务领域 · 成长守护",
+    description:
+      "在登记业务范围内持续关注困境与孤残儿童的成长关怀，始终秉持尊重受助者隐私与尊严的原则，守护温和安稳的成长空间。",
+    isPrimaryFocus: false,
+    imagePath: "/images/chenxi-community-courtyard.webp",
+    imageAlt: "清晨阳光洒满的宁静昆明社区庭院画面",
+    imageCaption: "以克制而温柔的守望，陪伴每一棵幼苗向阳生长。",
   },
   {
     id: "zhucan",
     index: "04",
     title: "助残",
-    englishLabel: "DISABILITY SUPPORT",
-    summary:
-      "关注残障人士的社区融入与日常照料支持需求，配合社区与公益伙伴探索可持续的助残公益服务。",
-    isCurrentFocus: false,
+    subtitle: "法定服务领域 · 社区融入",
+    description:
+      "关注残障人士的日常生活支持与社区友好融入，与基层社区和志愿力量一道，探索更可持续的身旁助残服务。",
+    isPrimaryFocus: false,
+    imagePath: "/images/chenxi-community-courtyard.webp",
+    imageAlt: "温和宁静的社区无障碍日常空间画面",
+    imageCaption: "在熟悉的邻里之间，共同营造包容、友善的社区日常。",
   },
 ];
 
-export const PLANNING_TRANSPARENCY_NOTE =
-  "秉持真实、克制的信息公开原则：上述四大领域依据官渡区民政局核准之登记经营范围列示，当前可公开核实之实践重点为老年助餐与扶老公益方向；机构暂未对外发布正式年度计划或战略目标文件，后续形成正式规划及新增公益行动后将在本页持续更新公示。";
-
-export const REGISTRY_FIELDS: RegistryField[] = [
+export const REGISTRY_ROWS: RegistryRow[] = [
   {
     key: "fullName",
     label: "机构全称",
-    value: CHENXI_ORGANIZATION.fullName,
-    fullWidth: true,
+    value: CHENXI_ORG.fullName,
   },
   {
     key: "creditCode",
     label: "统一社会信用代码",
-    value: CHENXI_ORGANIZATION.creditCode,
+    value: CHENXI_ORG.creditCode,
     monospace: true,
-    highlight: true,
+    copyable: true,
   },
   {
     key: "legalRepresentative",
     label: "法定代表人 / 理事长",
-    value: CHENXI_ORGANIZATION.legalRepresentative,
+    value: CHENXI_ORG.legalRepresentative,
   },
   {
     key: "establishedDate",
     label: "成立日期",
-    value: CHENXI_ORGANIZATION.establishedDate,
+    value: CHENXI_ORG.establishedDate,
     monospace: true,
   },
   {
     key: "registeredCapital",
     label: "注册资本",
-    value: CHENXI_ORGANIZATION.registeredCapital,
+    value: CHENXI_ORG.registeredCapital,
   },
   {
     key: "registrationAuthority",
     label: "登记机关",
-    value: CHENXI_ORGANIZATION.registrationAuthority,
+    value: CHENXI_ORG.registrationAuthority,
   },
   {
     key: "status",
-    label: "当前状态与营业期限",
-    value: `${CHENXI_ORGANIZATION.statusLabel}（营业期限至 ${CHENXI_ORGANIZATION.validUntil}）`,
+    label: "当前状态与期限",
+    value: `${CHENXI_ORG.statusLabel}（营业期限至 ${CHENXI_ORG.validUntil}）`,
   },
   {
     key: "businessScope",
-    label: "核准经营范围",
-    value: CHENXI_ORGANIZATION.businessScope,
-    fullWidth: true,
+    label: "经营范围",
+    value: CHENXI_ORG.businessScope,
   },
   {
     key: "registeredAddress",
     label: "注册地址",
-    value: CHENXI_ORGANIZATION.registeredAddress,
-    fullWidth: true,
+    value: CHENXI_ORG.registeredAddress,
+    copyable: true,
   },
 ];
 
-export const DISAMBIGUATION_NOTICE = {
-  title: "官方主体辨识与防混淆声明",
-  body: "本机构为经云南省昆明市官渡区民政局依法登记的「昆明市官渡区晨希公益服务中心」（统一社会信用代码：52530111MJT441289A）。外省市名称相近的组织（如山西中阳「晨希爱心公益协会」、湖南长沙「晨希公益服务中心」等）均与本中心不是同一机构，彼此无隶属或业务关联，敬请公众在核验信息、开展合作或联系咨询时仔细甄别。",
-  unrelatedExamples: ["晨希爱心公益协会（山西中阳）", "晨希公益服务中心（湖南长沙）"],
-} as const;
+export const CONTACT_TOPICS: ContactTopic[] = [
+  {
+    id: "canteen",
+    label: "社区助餐合作",
+    smsDraft: "您好，我想咨询昆明市官渡区晨希公益服务中心的社区老年幸福食堂合作事宜。",
+  },
+  {
+    id: "supplies",
+    label: "米油物资对接",
+    smsDraft: "您好，我希望了解向晨希公益服务中心定向捐赠米油等物资的对接方式。",
+  },
+  {
+    id: "volunteer",
+    label: "志愿服务报名",
+    smsDraft: "您好，我有意参与晨希公益服务中心的社区备餐、送餐或扶老志愿服务。",
+  },
+  {
+    id: "general",
+    label: "其他公益咨询",
+    smsDraft: "您好，我想咨询昆明市官渡区晨希公益服务中心的相关公益合作事宜。",
+  },
+];
 
-export const COLLABORATION_CHANNELS = [
-  {
-    title: "老年助餐与社区合作",
-    description: "欢迎官渡区各社区老年幸福食堂、街道社区就助餐物资帮扶与志愿协同事宜接洽。",
-  },
-  {
-    title: "志愿服务与公益参与",
-    description: "欢迎热心市民咨询社区备餐、送餐及扶老日常志愿服务，用点滴时间传递邻里温度。",
-  },
-  {
-    title: "信息核验与影像资料",
-    description: "如需核实机构登记信息或获取活动现场原始图文档案，请致电中心或联系官渡区民政局。",
-  },
-] as const;
-
-export const WEBSITE_NAV_ITEMS = [
-  { id: "story", label: "公益事迹" },
-  { id: "mission", label: "服务领域" },
-  { id: "credentials", label: "机构公示" },
-  { id: "contact", label: "联系我们" },
+export const NAV_ITEMS = [
+  { id: "story", label: "事迹" },
+  { id: "mission", label: "领域" },
+  { id: "about", label: "关于" },
+  { id: "contact", label: "联系" },
 ] as const;
 
 export function formatPhoneDisplay(rawPhone: string): string {
@@ -302,4 +253,16 @@ export function formatPhoneDisplay(rawPhone: string): string {
 export function buildTelHref(rawPhone: string): string {
   const digits = rawPhone.replace(/\D/g, "");
   return `tel:${digits}`;
+}
+
+export function buildSmsHref(rawPhone: string, body?: string): string {
+  const digits = rawPhone.replace(/\D/g, "");
+  if (!body) {
+    return `sms:${digits}`;
+  }
+  return `sms:${digits}?body=${encodeURIComponent(body)}`;
+}
+
+export function buildAmapSearchHref(address: string): string {
+  return `https://uri.amap.com/search?keyword=${encodeURIComponent(address)}`;
 }

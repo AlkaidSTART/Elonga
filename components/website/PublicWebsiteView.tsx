@@ -4,55 +4,50 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
+  ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  Building2,
   Check,
   Copy,
-  FileCheck2,
-  HeartHandshake,
   MapPin,
   Menu,
+  MessageSquareText,
   Phone,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Utensils,
   X,
 } from "lucide-react";
 import { ChenxiEmblem } from "@/components/website/ChenxiEmblem";
 import { WorkspaceEntryLink } from "@/components/website/WorkspaceEntryLink";
 import {
-  CHENXI_ORGANIZATION,
-  COLLABORATION_CHANNELS,
-  DISAMBIGUATION_NOTICE,
-  FEATURED_PUBLIC_ACTION,
-  HERO_KEY_FACTS,
-  PLANNING_TRANSPARENCY_NOTE,
-  REGISTRY_FIELDS,
+  CHENXI_ORG,
+  CONTACT_TOPICS,
+  ELDERLY_CANTEEN_STORY,
+  HERO_VISUAL,
+  NAV_ITEMS,
+  REGISTRY_ROWS,
   SERVICE_DOMAINS,
-  WEBSITE_NAV_ITEMS,
+  buildAmapSearchHref,
+  buildSmsHref,
   buildTelHref,
   formatPhoneDisplay,
 } from "@/lib/website-data";
 
 const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
 
-interface CopyFeedbackButtonProps {
+interface InlineCopyButtonProps {
   value: string;
-  label: string;
+  label?: string;
   copiedLabel?: string;
-  variant?: "light" | "dark";
+  tone?: "light" | "dark";
   className?: string;
 }
 
-function CopyFeedbackButton({
+function InlineCopyButton({
   value,
-  label,
+  label = "复制",
   copiedLabel = "已复制",
-  variant = "light",
+  tone = "light",
   className = "",
-}: CopyFeedbackButtonProps) {
+}: InlineCopyButtonProps) {
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -65,17 +60,17 @@ function CopyFeedbackButton({
   }, []);
 
   const handleCopy = async () => {
-    let success = false;
+    let ok = false;
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(value);
-        success = true;
+        ok = true;
       }
     } catch {
-      success = false;
+      ok = false;
     }
 
-    if (!success && typeof document !== "undefined") {
+    if (!ok && typeof document !== "undefined") {
       try {
         const textarea = document.createElement("textarea");
         textarea.value = value;
@@ -84,14 +79,14 @@ function CopyFeedbackButton({
         textarea.style.opacity = "0";
         document.body.append(textarea);
         textarea.select();
-        success = document.execCommand("copy");
+        ok = document.execCommand("copy");
         textarea.remove();
       } catch {
-        success = false;
+        ok = false;
       }
     }
 
-    if (success) {
+    if (ok) {
       setCopied(true);
       if (timerRef.current) {
         clearTimeout(timerRef.current);
@@ -102,20 +97,20 @@ function CopyFeedbackButton({
     }
   };
 
-  const baseStyles =
-    variant === "dark"
+  const toneClass =
+    tone === "dark"
       ? copied
-        ? "border-[#E5A952]/60 bg-[#E5A952]/15 text-[#F6D59B]"
-        : "border-[#304558] bg-[#121E28]/70 text-[#DCE4EC] hover:border-[#E5A952]/60 hover:text-white"
+        ? "text-[#DFAA6B]"
+        : "text-[#B4C0CC] hover:text-[#FAF9F6]"
       : copied
-        ? "border-[#3D6B6E]/40 bg-[#EEF5F5] text-[#2F585B]"
-        : "border-[#D8D5CE] bg-white text-[#14191F] hover:border-[#121E28]";
+        ? "text-[#B97A3D]"
+        : "text-[#848D96] hover:text-[#16222F]";
 
   return (
     <button
       type="button"
       onClick={handleCopy}
-      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${baseStyles} ${className}`}
+      className={`inline-flex cursor-pointer items-center gap-1 text-xs font-medium transition-colors ${toneClass} ${className}`}
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
       <span>{copied ? copiedLabel : label}</span>
@@ -124,69 +119,112 @@ function CopyFeedbackButton({
 }
 
 export function PublicWebsiteView() {
+  const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeDomainId, setActiveDomainId] = useState(SERVICE_DOMAINS[0].id);
+  const [selectedTopicId, setSelectedTopicId] = useState(CONTACT_TOPICS[0].id);
 
-  const formattedPhone = formatPhoneDisplay(CHENXI_ORGANIZATION.phoneRaw);
-  const telHref = buildTelHref(CHENXI_ORGANIZATION.phoneRaw);
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 48);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  const activeDomain =
+    SERVICE_DOMAINS.find((domain) => domain.id === activeDomainId) ?? SERVICE_DOMAINS[0];
+  const selectedTopic =
+    CONTACT_TOPICS.find((topic) => topic.id === selectedTopicId) ?? CONTACT_TOPICS[0];
+
+  const formattedPhone = formatPhoneDisplay(CHENXI_ORG.phoneRaw);
+  const telHref = buildTelHref(CHENXI_ORG.phoneRaw);
+  const smsHref = buildSmsHref(CHENXI_ORG.phoneRaw, selectedTopic.smsDraft);
+  const mapHref = buildAmapSearchHref(CHENXI_ORG.registeredAddress);
+
+  const headerSolid = scrolled || mobileMenuOpen;
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex min-h-screen flex-col bg-[#FAFAF8] text-[#14191F] selection:bg-[#C87D2F]/20 selection:text-[#121E28]">
-        {/* Architectural Top Navigation Bar */}
-        <header className="sticky top-0 z-30 border-b border-[#E6E4DF]/90 bg-[#FAFAF8]/90 backdrop-blur-md">
-          <div className="mx-auto flex h-[74px] w-full max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
-            <a href="#top" className="group flex min-w-0 items-center gap-3">
-              <ChenxiEmblem size={34} variant="dark" />
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-editorial text-[17px] font-semibold tracking-tight text-[#121E28]">
-                    {CHENXI_ORGANIZATION.shortName}
-                  </span>
-                  <span className="hidden h-3 w-px bg-[#D8D5CE] sm:inline-block" />
-                  <span className="hidden truncate text-[11px] font-medium tracking-wide text-[#76808A] sm:inline">
-                    {CHENXI_ORGANIZATION.fullName}
-                  </span>
-                </div>
-                <p className="hidden font-mono text-[9.5px] tracking-[0.14em] text-[#8E96A0] uppercase lg:block">
-                  {CHENXI_ORGANIZATION.englishSubtitle}
-                </p>
+      <div className="flex min-h-screen flex-col bg-[#FAF9F6] text-[#16222F] selection:bg-[#B97A3D]/20 selection:text-[#16222F]">
+        {/* Scroll-Aware Minimal Editorial Navigation */}
+        <header
+          className={`fixed inset-x-0 top-0 z-40 transition-all duration-300 ${
+            headerSolid
+              ? "border-b border-[#E5E2DA] bg-[#FAF9F6]/94 text-[#16222F] backdrop-blur-md"
+              : "border-b border-white/10 bg-gradient-to-b from-[#101923]/65 to-transparent text-[#FAF9F6]"
+          }`}
+        >
+          <div className="mx-auto flex h-[72px] w-full max-w-[1320px] items-center justify-between gap-6 px-6 sm:px-10 lg:px-14">
+            <a href="#top" className="flex items-center gap-3">
+              <ChenxiEmblem size={28} variant={headerSolid ? "dark" : "light"} />
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-editorial text-[17px] font-semibold tracking-tight">
+                  {CHENXI_ORG.shortName}
+                </span>
+                <span
+                  className={`hidden text-[11.5px] transition-colors sm:inline ${
+                    headerSolid ? "text-[#7A848E]" : "text-white/70"
+                  }`}
+                >
+                  {CHENXI_ORG.fullName}
+                </span>
               </div>
             </a>
 
-            <nav aria-label="官网导航" className="hidden items-center gap-7 md:flex">
-              {WEBSITE_NAV_ITEMS.map((item) => (
+            <nav aria-label="主导航" className="hidden items-center gap-9 md:flex">
+              {NAV_ITEMS.map((item) => (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
-                  className="relative py-1 text-[13px] font-medium text-[#47505A] transition-colors hover:text-[#121E28] after:absolute after:right-0 after:bottom-0 after:left-0 after:h-[1.5px] after:origin-left after:scale-x-0 after:bg-[#C87D2F] after:transition-transform hover:after:scale-x-100"
+                  className={`text-[13px] font-medium tracking-wide transition-colors ${
+                    headerSolid
+                      ? "text-[#4E5966] hover:text-[#16222F]"
+                      : "text-white/80 hover:text-white"
+                  }`}
                 >
                   {item.label}
                 </a>
               ))}
             </nav>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-5">
               <a
                 href={telHref}
-                className="hidden items-center gap-1.5 rounded-md px-2.5 py-1.5 font-mono text-xs font-medium text-[#47505A] tabular-nums transition-colors hover:bg-[#F2F1EE] hover:text-[#121E28] xl:inline-flex"
+                className={`hidden items-center gap-1.5 font-mono text-xs tabular-nums transition-colors lg:inline-flex ${
+                  headerSolid
+                    ? "text-[#4E5966] hover:text-[#B97A3D]"
+                    : "text-white/85 hover:text-[#DFAA6B]"
+                }`}
               >
-                <Phone className="h-3.5 w-3.5 text-[#C87D2F]" />
+                <Phone className="h-3.5 w-3.5" />
                 <span>{formattedPhone}</span>
               </a>
 
-              <WorkspaceEntryLink className="inline-flex items-center gap-1.5 rounded-md border border-[#D8D5CE] bg-white px-3.5 py-2 text-xs font-medium text-[#121E28] transition hover:border-[#121E28] hover:bg-[#121E28] hover:text-[#FAFAF8]">
-                <span>工作台入口</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+              <WorkspaceEntryLink
+                className={`hidden text-xs font-medium tracking-wide underline-offset-4 transition-colors hover:underline sm:inline-flex sm:items-center sm:gap-1 ${
+                  headerSolid
+                    ? "text-[#16222F] hover:text-[#B97A3D]"
+                    : "text-white/85 hover:text-[#DFAA6B]"
+                }`}
+              >
+                <span>工作台</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </WorkspaceEntryLink>
 
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                aria-label={mobileMenuOpen ? "关闭导航菜单" : "打开导航菜单"}
+                aria-label={mobileMenuOpen ? "关闭导航" : "打开导航"}
                 aria-expanded={mobileMenuOpen}
-                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#E6E4DF] bg-white text-[#121E28] transition hover:border-[#121E28] md:hidden"
+                className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center transition-colors md:hidden ${
+                  headerSolid ? "text-[#16222F]" : "text-white"
+                }`}
               >
-                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
             </div>
           </div>
@@ -197,30 +235,34 @@ export function PublicWebsiteView() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
+                transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
                 aria-label="移动端导航"
-                className="overflow-hidden border-t border-[#E6E4DF] bg-[#FAFAF8] md:hidden"
+                className="overflow-hidden border-t border-[#E5E2DA] bg-[#FAF9F6] md:hidden"
               >
-                <div className="mx-auto flex max-w-[1200px] flex-col gap-1 px-5 py-4">
-                  {WEBSITE_NAV_ITEMS.map((item) => (
+                <div className="mx-auto flex max-w-[1320px] flex-col divide-y divide-[#E5E2DA] px-6 py-2">
+                  {NAV_ITEMS.map((item) => (
                     <a
                       key={item.id}
                       href={`#${item.id}`}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm font-medium text-[#14191F] transition hover:bg-[#F2F1EE]"
+                      className="flex items-center justify-between py-4 font-editorial text-base text-[#16222F]"
                     >
                       <span>{item.label}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-[#8E96A0]" />
+                      <ArrowRight className="h-4 w-4 text-[#B97A3D]" />
                     </a>
                   ))}
-                  <div className="mt-2 border-t border-[#E6E4DF] pt-3">
+                  <div className="flex items-center justify-between py-4 text-xs">
                     <a
                       href={telHref}
-                      className="flex items-center gap-2 rounded-md bg-[#121E28] px-3.5 py-2.5 font-mono text-xs font-medium text-[#FAFAF8] tabular-nums"
+                      className="inline-flex items-center gap-1.5 font-mono font-medium text-[#16222F] tabular-nums"
                     >
-                      <Phone className="h-3.5 w-3.5 text-[#E5A952]" />
-                      <span>联系中心：{formattedPhone}</span>
+                      <Phone className="h-3.5 w-3.5 text-[#B97A3D]" />
+                      <span>{formattedPhone}</span>
                     </a>
+                    <WorkspaceEntryLink className="inline-flex items-center gap-1 font-medium text-[#4E5966]">
+                      <span>工作台</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </WorkspaceEntryLink>
                   </div>
                 </div>
               </motion.nav>
@@ -229,625 +271,551 @@ export function PublicWebsiteView() {
         </header>
 
         <main id="top" className="flex-1">
-          {/* 1. Editorial Hero Section */}
-          <section className="relative overflow-hidden border-b border-[#E6E4DF]">
-            {/* Whisper-quiet morning dawn ambient wash */}
+          {/* ACT I · Full-Bleed Opening Cinema */}
+          <section className="relative flex min-h-[88svh] items-end overflow-hidden bg-[#16222F] pt-28 pb-14 text-[#FAF9F6] sm:pb-20 lg:pb-24">
+            <Image
+              src={HERO_VISUAL.imagePath}
+              alt={HERO_VISUAL.imageAlt}
+              fill
+              priority
+              unoptimized
+              className="object-cover object-center"
+            />
+            {/* Editorial directional vignette: protects left/bottom typography while preserving golden morning light */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -top-32 right-[-10%] h-[520px] w-[520px] rounded-full bg-[radial-gradient(circle,rgba(200,125,47,0.11)_0%,rgba(200,125,47,0.03)_42%,transparent_72%)]"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(96deg,rgba(16,25,35,0.72)_0%,rgba(16,25,35,0.34)_44%,rgba(16,25,35,0.04)_100%)]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#101923]/75 via-[#101923]/25 to-transparent"
             />
 
-            <div className="relative mx-auto grid w-full max-w-[1200px] grid-cols-1 items-center gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-24">
-              {/* Left Narrative Column */}
+            <div className="relative z-10 mx-auto grid w-full max-w-[1320px] grid-cols-1 items-end gap-10 px-6 sm:px-10 lg:grid-cols-12 lg:px-14">
               <motion.div
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 22 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
-                className="lg:col-span-7"
+                transition={{ duration: 0.7, ease: EASE_EDITORIAL }}
+                className="lg:col-span-8"
               >
-                <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#E6E4DF] bg-white px-3.5 py-1.5 text-[11.5px] font-medium text-[#47505A]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#C87D2F]" />
-                  <span>{CHENXI_ORGANIZATION.registrationAuthority}核准登记</span>
-                  <span className="text-[#D8D5CE]">·</span>
-                  <span className="font-mono text-[11px] text-[#76808A] tabular-nums">
-                    EST. 2024
-                  </span>
+                <div className="flex items-center gap-3 text-xs tracking-[0.22em] text-[#DFAA6B]">
+                  <span className="h-px w-8 bg-[#DFAA6B]" />
+                  <span>{CHENXI_ORG.regionLabel}</span>
                 </div>
 
-                <h1 className="mt-7 font-editorial text-[40px] leading-[1.14] font-semibold tracking-tight text-[#121E28] sm:text-[52px] lg:text-[58px]">
-                  晨光所至，
+                <h1 className="mt-6 font-editorial text-[44px] leading-[1.12] font-semibold tracking-tight text-white sm:text-[62px] lg:text-[74px]">
+                  {CHENXI_ORG.heroHeadlineTop}
                   <br />
-                  <span className="text-[#C87D2F]">烟火</span>常暖。
+                  {CHENXI_ORG.heroHeadlineBottom}
                 </h1>
 
-                <p className="mt-5 max-w-xl font-editorial text-lg leading-relaxed font-medium text-[#1E2B36] sm:text-[20px]">
-                  {CHENXI_ORGANIZATION.heroLead}
+                <p className="mt-6 max-w-xl text-[15.5px] leading-[1.9] text-white/82 sm:text-[17px]">
+                  {CHENXI_ORG.heroLead}
                 </p>
 
-                <p className="mt-4 max-w-xl text-[15px] leading-[1.85] text-[#47505A]">
-                  {CHENXI_ORGANIZATION.heroDescription}
-                </p>
-
-                <div className="mt-9 flex flex-wrap items-center gap-3.5">
+                <div className="mt-10 flex flex-wrap items-center gap-8">
                   <a
                     href="#story"
-                    className="group inline-flex items-center gap-2 rounded-md bg-[#121E28] px-6 py-3 text-[13.5px] font-medium text-[#FAFAF8] transition hover:bg-[#1E3142]"
+                    className="group inline-flex items-center gap-2.5 border-b border-[#DFAA6B] pb-2 text-sm font-medium tracking-wide text-white transition hover:text-[#DFAA6B]"
                   >
-                    <span>查阅公开公益事迹</span>
-                    <ArrowRight className="h-4 w-4 text-[#E5A952] transition-transform group-hover:translate-x-0.5" />
+                    <span>阅读我们的公益故事</span>
+                    <ArrowDown className="h-4 w-4 text-[#DFAA6B] transition-transform group-hover:translate-y-0.5" />
                   </a>
 
                   <a
                     href="#contact"
-                    className="inline-flex items-center gap-2 rounded-md border border-[#D8D5CE] bg-white px-6 py-3 text-[13.5px] font-medium text-[#121E28] transition hover:border-[#121E28]"
+                    className="inline-flex items-center gap-2 pb-2 text-sm font-medium tracking-wide text-white/75 transition hover:text-white"
                   >
-                    <Phone className="h-3.5 w-3.5 text-[#C87D2F]" />
-                    <span>联系机构与志愿咨询</span>
+                    <span>联系中心</span>
+                    <ArrowRight className="h-4 w-4" />
                   </a>
-                </div>
-
-                {/* Key Institutional Facts Bar */}
-                <div className="mt-12 grid grid-cols-1 gap-5 border-t border-[#E6E4DF] pt-7 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[#E6E4DF]">
-                  {HERO_KEY_FACTS.map((fact, idx) => (
-                    <div
-                      key={fact.label}
-                      className={idx === 0 ? "sm:pr-6" : idx === 1 ? "sm:px-6" : "sm:pl-6"}
-                    >
-                      <p className="text-[11px] font-medium tracking-wider text-[#76808A]">
-                        {fact.label}
-                      </p>
-                      <p className="mt-1.5 font-editorial text-xl font-semibold tracking-tight text-[#121E28] tabular-nums">
-                        {fact.value}
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#76808A]">{fact.note}</p>
-                    </div>
-                  ))}
                 </div>
               </motion.div>
 
-              {/* Right Gallery Artwork Frame */}
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.08, ease: EASE_EDITORIAL }}
-                className="lg:col-span-5"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.8, delay: 0.25, ease: EASE_EDITORIAL }}
+                className="hidden flex-col items-end gap-2 text-right lg:col-span-4 lg:flex"
               >
-                <div className="overflow-hidden rounded-xl border border-[#E6E4DF] bg-white p-3 shadow-[0_24px_60px_-36px_rgba(18,30,40,0.26)]">
-                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#121E28]">
-                    <Image
-                      src="/images/chenxi-dawn-hero.webp"
-                      alt="晨希公益社区长者暖餐与清晨守望主题插画"
-                      fill
-                      priority
-                      unoptimized
-                      className="object-cover object-center"
-                    />
-                  </div>
-
-                  {/* Unobstructed Museum Dispatch Caption Below Artwork */}
-                  <a
-                    href="#story"
-                    className="group mt-3 flex items-center justify-between gap-3 rounded-lg border border-[#ECEAE4] bg-[#FAFAF8] px-4 py-3 transition hover:border-[#C87D2F]/50 hover:bg-[#FDF6EC]/65"
-                  >
-                    <div className="min-w-0">
-                      <p className="font-mono text-[10px] font-medium tracking-[0.14em] text-[#C87D2F] uppercase">
-                        2025.03 · PUBLIC RECORD · 云南昆明官渡
-                      </p>
-                      <p className="mt-1 font-editorial text-[15px] font-semibold text-[#121E28]">
-                        助力双龙桥、佴家湾老年幸福食堂
-                      </p>
-                      <p className="mt-0.5 text-[11.5px] text-[#76808A]">
-                        捐赠大米食用油并志愿协餐 · 官渡区政府官网报道
-                      </p>
-                    </div>
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#E6E4DF] bg-white text-[#121E28] transition group-hover:border-[#121E28] group-hover:bg-[#121E28] group-hover:text-[#E5A952]">
-                      <ArrowUpRight className="h-4 w-4" />
-                    </span>
-                  </a>
-                </div>
+                <p className="font-mono text-[11px] tracking-[0.16em] text-white/55 tabular-nums">
+                  EST. 2024.05.08
+                </p>
+                <p className="text-xs leading-relaxed text-white/75">
+                  {CHENXI_ORG.registrationAuthorityShort}依法登记
+                  <br />
+                  济困 · 扶老 · 救孤 · 助残
+                </p>
               </motion.div>
             </div>
           </section>
 
-          {/* 2. Featured Public Action Record (#story) */}
-          <section
-            id="story"
-            className="scroll-mt-20 border-b border-[#E6E4DF] bg-white py-20 lg:py-28"
-          >
-            <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8 lg:px-10">
-              {/* Section Header */}
-              <div className="flex flex-col justify-between gap-6 border-b border-[#E6E4DF] pb-8 lg:flex-row lg:items-end">
-                <div className="max-w-2xl">
-                  <p className="font-mono text-[11px] font-medium tracking-[0.16em] text-[#C87D2F] uppercase">
-                    01 / PUBLIC ACTION RECORD
-                  </p>
-                  <h2 className="mt-3 font-editorial text-3xl font-semibold tracking-tight text-[#121E28] sm:text-[38px]">
-                    {FEATURED_PUBLIC_ACTION.title}
-                  </h2>
-                  <p className="mt-2.5 text-[15px] text-[#47505A]">
-                    {FEATURED_PUBLIC_ACTION.subtitle}
-                  </p>
+          {/* ACT II · Editorial Prologue & Feature Story (#story) */}
+          <section id="story" className="scroll-mt-16 bg-[#FAF9F6]">
+            {/* Prologue Breathing Band */}
+            <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-8 px-6 pt-24 pb-16 sm:px-10 lg:grid-cols-12 lg:px-14 lg:pt-32 lg:pb-24">
+              <div className="lg:col-span-4">
+                <p className="flex items-center gap-3 text-xs font-medium tracking-[0.2em] text-[#B97A3D]">
+                  <span className="h-px w-6 bg-[#B97A3D]" />
+                  <span>壹 · 行动纪实</span>
+                </p>
+                <p className="mt-4 font-mono text-xs text-[#848D96] tabular-nums">
+                  {ELDERLY_CANTEEN_STORY.dateLabel} · {CHENXI_ORG.regionLabel}
+                </p>
+              </div>
+
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
+                className="lg:col-span-8"
+              >
+                <p className="font-editorial text-[24px] leading-[1.6] font-medium tracking-tight text-[#16222F] sm:text-[32px] lg:text-[36px]">
+                  {CHENXI_ORG.prologueQuote}
+                </p>
+              </motion.div>
+            </div>
+
+            {/* Wide Magazine Photographic Spread */}
+            <motion.figure
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.7, ease: EASE_EDITORIAL }}
+              className="mx-auto w-full max-w-[1360px] px-0 sm:px-6 lg:px-10"
+            >
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#16222F]">
+                <Image
+                  src={ELDERLY_CANTEEN_STORY.wideImagePath}
+                  alt={ELDERLY_CANTEEN_STORY.wideImageAlt}
+                  fill
+                  unoptimized
+                  className="object-cover object-center"
+                />
+              </div>
+              <figcaption className="flex flex-col justify-between gap-2 border-b border-[#E5E2DA] px-6 py-4 text-xs text-[#848D96] sm:flex-row sm:items-center sm:px-4">
+                <span className="font-medium text-[#4E5966]">{ELDERLY_CANTEEN_STORY.title}</span>
+                <span className="font-mono tabular-nums">
+                  信息来源：{ELDERLY_CANTEEN_STORY.sourceName} ·{" "}
+                  {ELDERLY_CANTEEN_STORY.publishedDate}
+                </span>
+              </figcaption>
+            </motion.figure>
+
+            {/* Asymmetric Feature Essay + Sticky Tall Portrait */}
+            <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-14 px-6 py-20 sm:px-10 lg:grid-cols-12 lg:gap-12 lg:px-14 lg:py-28">
+              {/* Left Narrative Column */}
+              <div className="lg:col-span-6">
+                <h2 className="font-editorial text-3xl leading-snug font-semibold tracking-tight text-[#16222F] sm:text-[40px]">
+                  {ELDERLY_CANTEEN_STORY.title}
+                </h2>
+                <p className="mt-4 font-editorial text-lg leading-relaxed text-[#B97A3D]">
+                  {ELDERLY_CANTEEN_STORY.lead}
+                </p>
+
+                <div className="mt-12 space-y-12">
+                  {ELDERLY_CANTEEN_STORY.chapters.map((chapter) => (
+                    <motion.article
+                      key={chapter.index}
+                      initial={{ opacity: 0, y: 16 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
+                      className="border-t border-[#E5E2DA] pt-7"
+                    >
+                      <span className="font-editorial text-xs font-semibold tracking-[0.2em] text-[#B97A3D]">
+                        {chapter.index}
+                      </span>
+                      <h3 className="mt-2 font-editorial text-xl font-semibold text-[#16222F] sm:text-2xl">
+                        {chapter.heading}
+                      </h3>
+                      <p className="mt-4 text-[15.5px] leading-[1.95] text-[#4E5966]">
+                        {chapter.body}
+                      </p>
+                    </motion.article>
+                  ))}
                 </div>
 
-                <div className="inline-flex w-fit items-center gap-2 rounded-md border border-[#E6E4DF] bg-[#FAFAF8] px-3.5 py-2 text-xs text-[#47505A]">
-                  <FileCheck2 className="h-4 w-4 shrink-0 text-[#3D6B6E]" />
-                  <span>
-                    信息来源：
-                    <strong className="font-medium text-[#121E28]">
-                      {FEATURED_PUBLIC_ACTION.sourceName}
-                    </strong>
-                    （
-                    <span className="font-mono tabular-nums">
-                      {FEATURED_PUBLIC_ACTION.publishedDate}
-                    </span>{" "}
-                    发布）
-                  </span>
+                {/* Hairline-Only Community Canteen Index (Zero Boxes) */}
+                <div className="mt-14 border-t border-[#16222F]/20 pt-8">
+                  <p className="text-xs font-medium tracking-[0.18em] text-[#848D96]">
+                    本次公益行动受助社区站点
+                  </p>
+                  <div className="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-2 sm:gap-10">
+                    {ELDERLY_CANTEEN_STORY.beneficiaries.map((site, idx) => (
+                      <div
+                        key={site.id}
+                        className={
+                          idx === 1 ? "sm:border-l sm:border-[#E5E2DA] sm:pl-8" : undefined
+                        }
+                      >
+                        <p className="font-mono text-[11px] text-[#B97A3D] tabular-nums">
+                          0{idx + 1} · {site.location}
+                        </p>
+                        <h4 className="mt-2 font-editorial text-lg font-semibold text-[#16222F]">
+                          {site.name}
+                        </h4>
+                        <p className="mt-2 text-[13.5px] leading-[1.8] text-[#4E5966]">
+                          {site.detail}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* Main Story Feature Grid */}
-              <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-                {/* Left Visual + Action Timeline */}
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
+              {/* Right Sticky Tall Portrait */}
+              <div className="lg:col-span-5 lg:col-start-8">
+                <motion.figure
+                  initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
-                  className="lg:col-span-5"
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.7, ease: EASE_EDITORIAL }}
+                  className="lg:sticky lg:top-28"
                 >
-                  <figure className="overflow-hidden rounded-xl border border-[#E6E4DF] bg-[#FAFAF8]">
-                    <div className="relative aspect-[3/2] w-full overflow-hidden bg-[#121E28]">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#16222F]">
+                    <Image
+                      src={ELDERLY_CANTEEN_STORY.portraitImagePath}
+                      alt={ELDERLY_CANTEEN_STORY.portraitImageAlt}
+                      fill
+                      unoptimized
+                      className="object-cover object-center"
+                    />
+                  </div>
+                  <figcaption className="mt-3.5 flex items-center justify-between text-xs text-[#848D96]">
+                    <span>社区助餐与志愿备餐陪伴</span>
+                    <span className="font-mono tabular-nums">
+                      {ELDERLY_CANTEEN_STORY.dateLabel}
+                    </span>
+                  </figcaption>
+                </motion.figure>
+              </div>
+            </div>
+          </section>
+
+          {/* ACT III · Full-Bleed Sculptural Quote Interlude */}
+          <section className="bg-[#16222F] px-6 py-24 text-center text-[#FAF9F6] sm:px-10 lg:py-36">
+            <motion.blockquote
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
+              className="mx-auto max-w-3xl"
+            >
+              <div className="mx-auto h-px w-12 bg-[#DFAA6B]" />
+              <p className="mt-10 font-editorial text-[28px] leading-[1.45] font-medium tracking-tight text-white sm:text-[38px] lg:text-[44px]">
+                “{ELDERLY_CANTEEN_STORY.leaderStatement.quote}”
+              </p>
+              <footer className="mt-8 text-xs tracking-[0.14em] text-[#A8B5C2]">
+                <span className="font-medium text-[#DFAA6B]">
+                  {ELDERLY_CANTEEN_STORY.leaderStatement.speaker}
+                </span>
+                <span className="mx-2.5 text-white/25">·</span>
+                <span>{ELDERLY_CANTEEN_STORY.leaderStatement.role}</span>
+              </footer>
+            </motion.blockquote>
+          </section>
+
+          {/* ACT IV · Interactive Editorial Service Scope Index (#mission) */}
+          <section id="mission" className="scroll-mt-16 bg-[#F1EFEA] py-24 lg:py-32">
+            <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 items-start gap-14 px-6 sm:px-10 lg:grid-cols-12 lg:px-14">
+              {/* Left Interactive Typographic List */}
+              <div className="lg:col-span-6">
+                <p className="flex items-center gap-3 text-xs font-medium tracking-[0.2em] text-[#B97A3D]">
+                  <span className="h-px w-6 bg-[#B97A3D]" />
+                  <span>贰 · 服务领域</span>
+                </p>
+                <h2 className="mt-5 font-editorial text-3xl leading-snug font-semibold tracking-tight text-[#16222F] sm:text-[40px]">
+                  从一餐热饭出发，
+                  <br />
+                  扎根四大公益服务
+                </h2>
+
+                <div className="mt-12 divide-y divide-[#DDD9CE] border-y border-[#DDD9CE]">
+                  {SERVICE_DOMAINS.map((domain) => {
+                    const isActive = domain.id === activeDomain.id;
+                    return (
+                      <div key={domain.id} className="relative">
+                        {isActive && (
+                          <motion.span
+                            layoutId="active-domain-spine"
+                            transition={{ type: "spring", stiffness: 460, damping: 36 }}
+                            className="absolute top-0 bottom-0 left-0 w-[2.5px] bg-[#B97A3D]"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setActiveDomainId(domain.id)}
+                          aria-expanded={isActive}
+                          className="group flex w-full cursor-pointer items-baseline justify-between gap-4 py-6 pl-5 text-left transition-colors"
+                        >
+                          <div className="flex items-baseline gap-5">
+                            <span
+                              className={`font-mono text-xs tabular-nums transition-colors ${
+                                isActive
+                                  ? "font-semibold text-[#B97A3D]"
+                                  : "text-[#848D96] group-hover:text-[#16222F]"
+                              }`}
+                            >
+                              {domain.index}
+                            </span>
+                            <div>
+                              <div className="flex flex-wrap items-center gap-3">
+                                <span
+                                  className={`font-editorial text-2xl font-semibold tracking-tight transition-colors sm:text-[28px] ${
+                                    isActive
+                                      ? "text-[#16222F]"
+                                      : "text-[#5D6670] group-hover:text-[#16222F]"
+                                  }`}
+                                >
+                                  {domain.title}
+                                </span>
+                                {domain.isPrimaryFocus && (
+                                  <span className="text-[11px] font-medium tracking-wider text-[#B97A3D]">
+                                    · 当前深耕重点
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-1 text-xs text-[#848D96]">{domain.subtitle}</p>
+                            </div>
+                          </div>
+
+                          <ArrowRight
+                            className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                              isActive
+                                ? "translate-x-0.5 text-[#B97A3D]"
+                                : "text-[#A0A7AE] group-hover:translate-x-0.5 group-hover:text-[#16222F]"
+                            }`}
+                          />
+                        </button>
+
+                        <AnimatePresence initial={false}>
+                          {isActive && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.28, ease: EASE_EDITORIAL }}
+                              className="overflow-hidden"
+                            >
+                              <p className="pb-6 pl-14 pr-4 text-[15px] leading-[1.9] text-[#4E5966]">
+                                {domain.description}
+                              </p>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right Cross-Fading Editorial Visual */}
+              <div className="lg:col-span-5 lg:col-start-8 lg:pt-12">
+                <AnimatePresence mode="wait">
+                  <motion.figure
+                    key={activeDomain.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.32, ease: EASE_EDITORIAL }}
+                  >
+                    <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#16222F]">
                       <Image
-                        src={FEATURED_PUBLIC_ACTION.imagePath}
-                        alt={FEATURED_PUBLIC_ACTION.imageAlt}
+                        src={activeDomain.imagePath}
+                        alt={activeDomain.imageAlt}
                         fill
                         unoptimized
                         className="object-cover object-center"
                       />
                     </div>
-                    <figcaption className="border-t border-[#E6E4DF] px-4 py-3 text-[11.5px] leading-relaxed text-[#76808A]">
-                      {FEATURED_PUBLIC_ACTION.imageDisclaimer}
+                    <figcaption className="mt-5 border-t border-[#DDD9CE] pt-4">
+                      <p className="font-mono text-[11px] tracking-[0.14em] text-[#B97A3D] tabular-nums">
+                        {activeDomain.index} · {activeDomain.title}
+                      </p>
+                      <p className="mt-2 font-editorial text-lg leading-relaxed text-[#16222F]">
+                        {activeDomain.imageCaption}
+                      </p>
                     </figcaption>
-                  </figure>
-
-                  {/* Action Chronology */}
-                  <div className="mt-8">
-                    <h3 className="font-mono text-[11px] font-medium tracking-[0.14em] text-[#76808A] uppercase">
-                      行动落地脉络 · {FEATURED_PUBLIC_ACTION.dateLabel}
-                    </h3>
-                    <ol className="mt-4 divide-y divide-[#E6E4DF] border-y border-[#E6E4DF]">
-                      {FEATURED_PUBLIC_ACTION.timeline.map((item) => (
-                        <li key={item.step} className="flex gap-4 py-4">
-                          <span className="mt-0.5 font-mono text-xs font-semibold text-[#C87D2F] tabular-nums">
-                            {item.step}
-                          </span>
-                          <div>
-                            <h4 className="font-editorial text-[15px] font-semibold text-[#121E28]">
-                              {item.title}
-                            </h4>
-                            <p className="mt-1 text-[13px] leading-relaxed text-[#47505A]">
-                              {item.detail}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                </motion.div>
-
-                {/* Right Story Summary, Beneficiary Sites, Leadership Statement */}
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.15 }}
-                  transition={{ duration: 0.45, delay: 0.06, ease: EASE_EDITORIAL }}
-                  className="flex flex-col justify-between gap-8 lg:col-span-7"
-                >
-                  <div>
-                    <div className="inline-flex items-center gap-2 text-xs font-medium text-[#C87D2F]">
-                      <Utensils className="h-3.5 w-3.5" />
-                      <span>已核实公开事迹纪实</span>
-                    </div>
-
-                    <p className="mt-3 text-[16px] leading-[1.9] text-[#27313B]">
-                      {FEATURED_PUBLIC_ACTION.summary}
-                    </p>
-
-                    {/* Two Beneficiary Community Canteens */}
-                    <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      {FEATURED_PUBLIC_ACTION.beneficiaries.map((site, idx) => (
-                        <article
-                          key={site.id}
-                          className="relative flex flex-col justify-between rounded-xl border border-[#E6E4DF] bg-[#FAFAF8] p-5"
-                        >
-                          <div className="absolute top-0 right-5 left-5 h-[2px] bg-[#C87D2F]/70" />
-                          <div>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-[11px] font-medium text-[#8E96A0] tabular-nums">
-                                受助站点 0{idx + 1}
-                              </span>
-                              <span className="rounded bg-[#EEF5F5] px-2 py-0.5 text-[11px] font-medium text-[#3D6B6E]">
-                                {site.district}
-                              </span>
-                            </div>
-                            <h3 className="mt-3 font-editorial text-lg font-semibold text-[#121E28]">
-                              {site.name}
-                            </h3>
-                            <dl className="mt-4 space-y-2.5 text-[13px] leading-relaxed text-[#47505A]">
-                              <div className="flex items-start gap-2">
-                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C87D2F]" />
-                                <div>
-                                  <dt className="inline font-medium text-[#121E28]">物资捐赠：</dt>
-                                  <dd className="inline">{site.supplies}</dd>
-                                </div>
-                              </div>
-                              <div className="flex items-start gap-2">
-                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#3D6B6E]" />
-                                <div>
-                                  <dt className="inline font-medium text-[#121E28]">现场志愿：</dt>
-                                  <dd className="inline">{site.volunteerWork}</dd>
-                                </div>
-                              </div>
-                            </dl>
-                          </div>
-                        </article>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Editorial Leadership Quote Block */}
-                  <blockquote className="relative overflow-hidden rounded-xl bg-[#121E28] p-7 text-[#F5F3EE] sm:p-9">
-                    <div
-                      aria-hidden="true"
-                      className="absolute top-0 bottom-0 left-0 w-1 bg-[#E5A952]"
-                    />
-                    <p className="font-mono text-[10.5px] tracking-[0.16em] text-[#E5A952] uppercase">
-                      PUBLIC COMMITMENT · 理事长公开表态
-                    </p>
-                    <p className="mt-4 font-editorial text-2xl leading-snug font-semibold tracking-tight text-white sm:text-[28px]">
-                      “{FEATURED_PUBLIC_ACTION.leaderQuote.quote}”
-                    </p>
-                    <footer className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-4 text-xs text-[#B6C2CE]">
-                      <span>
-                        <strong className="font-medium text-white">
-                          {FEATURED_PUBLIC_ACTION.leaderQuote.speaker}
-                        </strong>{" "}
-                        · {FEATURED_PUBLIC_ACTION.leaderQuote.role}
-                      </span>
-                      <span className="font-mono text-[11px] text-[#8FA0B0] tabular-nums">
-                        {FEATURED_PUBLIC_ACTION.publishedDate} · {FEATURED_PUBLIC_ACTION.sourceName}
-                      </span>
-                    </footer>
-                  </blockquote>
-                </motion.div>
+                  </motion.figure>
+                </AnimatePresence>
               </div>
             </div>
           </section>
 
-          {/* 3. Service Scope & Focus Direction (#mission) */}
-          <section
-            id="mission"
-            className="scroll-mt-20 border-b border-[#E6E4DF] bg-[#F2F1EE] py-20 lg:py-24"
-          >
-            <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8 lg:px-10">
-              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-                <div className="max-w-2xl">
-                  <p className="font-mono text-[11px] font-medium tracking-[0.16em] text-[#C87D2F] uppercase">
-                    02 / SCOPE & DIRECTION
-                  </p>
-                  <h2 className="mt-3 font-editorial text-3xl font-semibold tracking-tight text-[#121E28] sm:text-[36px]">
-                    法定公益服务范围与当前重点
-                  </h2>
-                  <p className="mt-3 text-[14.5px] leading-relaxed text-[#47505A]">
-                    围绕登记核准的四大公益方向稳步推进，立足基层社区真实需求，把每一次善意落实在具体行动中。
-                  </p>
-                </div>
-                <p className="font-mono text-xs text-[#76808A]">
-                  核准业务：济困 · 扶老 · 救孤 · 助残
+          {/* ACT V · Pure Architectural Registry Ledger (#about) */}
+          <section id="about" className="scroll-mt-16 bg-[#FAF9F6] py-24 lg:py-32">
+            <div className="mx-auto grid w-full max-w-[1320px] grid-cols-1 gap-12 px-6 sm:px-10 lg:grid-cols-12 lg:px-14">
+              <div className="lg:col-span-4">
+                <p className="flex items-center gap-3 text-xs font-medium tracking-[0.2em] text-[#B97A3D]">
+                  <span className="h-px w-6 bg-[#B97A3D]" />
+                  <span>叁 · 机构档案</span>
+                </p>
+                <h2 className="mt-5 font-editorial text-3xl leading-snug font-semibold tracking-tight text-[#16222F] sm:text-[36px]">
+                  公开、清晰，
+                  <br />
+                  经得起核验
+                </h2>
+                <p className="mt-5 text-[14.5px] leading-[1.9] text-[#4E5966]">
+                  {CHENXI_ORG.fullName}成立于{" "}
+                  <span className="font-mono tabular-nums">{CHENXI_ORG.establishedDate}</span>
+                  ，由{CHENXI_ORG.registrationAuthority}
+                  依法核准登记，在昆明官渡持续深耕基层社区公益服务。
                 </p>
               </div>
 
-              <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                {SERVICE_DOMAINS.map((domain, index) => (
-                  <motion.article
-                    key={domain.id}
-                    initial={{ opacity: 0, y: 14 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.38, delay: index * 0.05, ease: EASE_EDITORIAL }}
-                    className={`flex flex-col justify-between rounded-xl border p-6 transition-transform duration-200 hover:-translate-y-0.5 ${
-                      domain.isCurrentFocus
-                        ? "border-[#121E28] bg-[#121E28] text-[#F5F3EE] shadow-[0_18px_40px_-24px_rgba(18,30,40,0.45)]"
-                        : "border-[#E0DDD6] bg-[#FAFAF8] text-[#14191F]"
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
+              <div className="lg:col-span-7 lg:col-start-6">
+                <dl className="divide-y divide-[#E5E2DA] border-y border-[#E5E2DA]">
+                  {REGISTRY_ROWS.map((row) => (
+                    <div
+                      key={row.key}
+                      className="grid grid-cols-1 gap-1.5 py-5 sm:grid-cols-12 sm:items-baseline sm:gap-6"
+                    >
+                      <dt className="text-xs font-medium tracking-wide text-[#848D96] sm:col-span-4">
+                        {row.label}
+                      </dt>
+                      <dd className="flex flex-wrap items-center justify-between gap-3 sm:col-span-8">
                         <span
-                          className={`font-mono text-xs font-medium tabular-nums ${
-                            domain.isCurrentFocus ? "text-[#E5A952]" : "text-[#8E96A0]"
+                          className={`text-[15px] leading-relaxed text-[#16222F] ${
+                            row.monospace ? "font-mono tabular-nums" : "font-medium"
                           }`}
                         >
-                          {domain.index}
+                          {row.value}
                         </span>
-                        {domain.focusTag ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#E5A952]/18 px-2.5 py-0.5 text-[11px] font-medium text-[#F3C97B]">
-                            <Sparkles className="h-3 w-3" />
-                            <span>{domain.focusTag}</span>
-                          </span>
-                        ) : (
-                          <span className="text-[10.5px] font-medium tracking-wider text-[#8E96A0]">
-                            登记范围
-                          </span>
+                        {row.copyable && (
+                          <InlineCopyButton
+                            value={row.value}
+                            label="复制"
+                            copiedLabel="已复制"
+                            tone="light"
+                          />
                         )}
-                      </div>
-
-                      <h3
-                        className={`mt-5 font-editorial text-2xl font-semibold tracking-tight ${
-                          domain.isCurrentFocus ? "text-white" : "text-[#121E28]"
-                        }`}
-                      >
-                        {domain.title}
-                      </h3>
-                      <p
-                        className={`mt-1 font-mono text-[10px] tracking-[0.14em] uppercase ${
-                          domain.isCurrentFocus ? "text-[#8FA0B0]" : "text-[#8E96A0]"
-                        }`}
-                      >
-                        {domain.englishLabel}
-                      </p>
-
-                      <p
-                        className={`mt-4 text-[13.5px] leading-[1.8] ${
-                          domain.isCurrentFocus ? "text-[#CBD4DD]" : "text-[#47505A]"
-                        }`}
-                      >
-                        {domain.summary}
-                      </p>
+                      </dd>
                     </div>
-
-                    <div
-                      className={`mt-6 border-t pt-3.5 text-[11.5px] ${
-                        domain.isCurrentFocus
-                          ? "border-white/12 text-[#E5A952]"
-                          : "border-[#E6E4DF] text-[#76808A]"
-                      }`}
-                    >
-                      {domain.isCurrentFocus
-                        ? "已开展社区老年幸福食堂助餐实践"
-                        : "依据登记章程依法开展"}
-                    </div>
-                  </motion.article>
-                ))}
-              </div>
-
-              {/* Honest Transparency Note */}
-              <div className="mt-8 flex items-start gap-3 rounded-lg border border-[#E0DDD6] bg-[#FAFAF8] px-5 py-4 text-xs leading-relaxed text-[#5C6670]">
-                <HeartHandshake className="mt-0.5 h-4 w-4 shrink-0 text-[#C87D2F]" />
-                <p>{PLANNING_TRANSPARENCY_NOTE}</p>
+                  ))}
+                </dl>
               </div>
             </div>
           </section>
 
-          {/* 4. Official Registry Ledger & Disambiguation (#credentials) */}
-          <section
-            id="credentials"
-            className="scroll-mt-20 border-b border-[#E6E4DF] bg-[#FAFAF8] py-20 lg:py-24"
-          >
-            <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8 lg:px-10">
-              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
-                {/* Left Column: Summary + Copyable Credit Code */}
-                <div className="lg:col-span-4">
-                  <p className="font-mono text-[11px] font-medium tracking-[0.16em] text-[#C87D2F] uppercase">
-                    03 / OFFICIAL REGISTRY
-                  </p>
-                  <h2 className="mt-3 font-editorial text-3xl font-semibold tracking-tight text-[#121E28]">
-                    机构公示与身份核验
-                  </h2>
-                  <p className="mt-3.5 text-[14px] leading-[1.85] text-[#47505A]">
-                    公开透明是公益组织的立身之本。以下公示本中心在官渡区民政局核准登记的全部主体信息，欢迎社会公众、社区及合作伙伴随时核验。
+          {/* ACT VI · Architectural Contact & Direct Reach (#contact) */}
+          <section id="contact" className="scroll-mt-16 bg-[#16222F] py-24 text-[#FAF9F6] lg:py-32">
+            <div className="mx-auto w-full max-w-[1320px] px-6 sm:px-10 lg:px-14">
+              <div className="max-w-2xl">
+                <p className="flex items-center gap-3 text-xs font-medium tracking-[0.2em] text-[#DFAA6B]">
+                  <span className="h-px w-6 bg-[#DFAA6B]" />
+                  <span>肆 · 联系我们</span>
+                </p>
+                <h2 className="mt-5 font-editorial text-3xl leading-snug font-semibold tracking-tight text-white sm:text-[42px]">
+                  如果您愿意同行、捐赠或合作，
+                  <br />
+                  欢迎直接与我们联系。
+                </h2>
+              </div>
+
+              <div className="mt-16 grid grid-cols-1 gap-14 border-t border-white/15 pt-12 lg:grid-cols-12 lg:gap-12">
+                {/* Left Column: Direct Phone + Interactive SMS Intent */}
+                <div className="lg:col-span-7 lg:border-r lg:border-white/12 lg:pr-12">
+                  <p className="text-xs tracking-[0.16em] text-[#9AA8B6]">
+                    联系电话 · 公益咨询专线
                   </p>
 
-                  {/* Copyable Credit Code Card */}
-                  <div className="mt-7 rounded-xl border border-[#E6E4DF] bg-white p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-medium tracking-wide text-[#76808A]">
-                        统一社会信用代码
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF5F5] px-2 py-0.5 text-[11px] font-medium text-[#3D6B6E]">
-                        <ShieldCheck className="h-3 w-3" />
-                        <span>存续{CHENXI_ORGANIZATION.statusLabel}</span>
-                      </span>
-                    </div>
-                    <p className="mt-2.5 break-all font-mono text-[17px] font-semibold tracking-wide text-[#121E28] tabular-nums">
-                      {CHENXI_ORGANIZATION.creditCode}
+                  <a
+                    href={telHref}
+                    className="mt-4 inline-block font-mono text-[34px] font-medium tracking-tight text-white tabular-nums transition-colors hover:text-[#DFAA6B] sm:text-[48px]"
+                  >
+                    {formattedPhone}
+                  </a>
+
+                  {/* Topic Selector for Quick SMS / Inquiry */}
+                  <div className="mt-9">
+                    <p className="text-xs text-[#9AA8B6]">
+                      选择您想沟通的事项（将自动带入短信内容）
                     </p>
-                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#E6E4DF] pt-3.5">
-                      <span className="text-[11px] text-[#76808A]">
-                        有效期至 {CHENXI_ORGANIZATION.validUntil}
-                      </span>
-                      <CopyFeedbackButton
-                        value={CHENXI_ORGANIZATION.creditCode}
-                        label="复制代码"
-                        copiedLabel="已复制代码"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Column: Full Official Registry Specification Ledger */}
-                <div className="lg:col-span-8">
-                  <div className="overflow-hidden rounded-xl border border-[#E6E4DF] bg-white">
-                    <div className="flex items-center justify-between border-b border-[#E6E4DF] bg-[#F7F6F3] px-6 py-3.5">
-                      <div className="flex items-center gap-2 text-xs font-medium text-[#121E28]">
-                        <Building2 className="h-4 w-4 text-[#C87D2F]" />
-                        <span>民办非企业单位登记基本信息</span>
-                      </div>
-                      <span className="font-mono text-[11px] text-[#76808A]">
-                        登记机关：{CHENXI_ORGANIZATION.registrationAuthority}
-                      </span>
-                    </div>
-
-                    <dl className="grid grid-cols-1 sm:grid-cols-2">
-                      {REGISTRY_FIELDS.map((field, index) => {
-                        const pairOffset = REGISTRY_FIELDS.slice(0, index).filter(
-                          (item) => !item.fullWidth,
-                        ).length;
-                        const isLeftHalf = !field.fullWidth && pairOffset % 2 === 0;
+                    <div className="mt-3.5 flex flex-wrap gap-2.5">
+                      {CONTACT_TOPICS.map((topic) => {
+                        const active = topic.id === selectedTopic.id;
                         return (
-                          <div
-                            key={field.key}
-                            className={`border-b border-[#E6E4DF] px-6 py-4 last:border-b-0 ${
-                              field.fullWidth
-                                ? "sm:col-span-2"
-                                : isLeftHalf
-                                  ? "sm:border-r sm:border-[#E6E4DF]"
-                                  : ""
+                          <button
+                            key={topic.id}
+                            type="button"
+                            onClick={() => setSelectedTopicId(topic.id)}
+                            className={`cursor-pointer border px-3.5 py-2 text-xs font-medium transition-colors ${
+                              active
+                                ? "border-[#DFAA6B] bg-[#DFAA6B]/15 text-[#F6D39A]"
+                                : "border-white/15 text-[#B4C0CC] hover:border-white/35 hover:text-white"
                             }`}
                           >
-                            <dt className="text-[11.5px] font-medium text-[#76808A]">
-                              {field.label}
-                            </dt>
-                            <dd
-                              className={`mt-1.5 text-[14.5px] leading-relaxed ${
-                                field.highlight
-                                  ? "font-mono font-semibold text-[#121E28] tabular-nums"
-                                  : field.monospace
-                                    ? "font-mono text-[#14191F] tabular-nums"
-                                    : "font-medium text-[#14191F]"
-                              }`}
-                            >
-                              {field.value}
-                            </dd>
-                          </div>
+                            {topic.label}
+                          </button>
                         );
                       })}
-                    </dl>
-                  </div>
-
-                  {/* Anti-Confusion Disambiguation Notice */}
-                  <div className="mt-5 rounded-xl border border-[#EBD5B3] bg-[#FDF6EC] p-5 sm:p-6">
-                    <div className="flex items-start gap-3.5">
-                      <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[#B66A1D]" />
-                      <div>
-                        <h3 className="font-editorial text-[15px] font-semibold text-[#5C3409]">
-                          {DISAMBIGUATION_NOTICE.title}
-                        </h3>
-                        <p className="mt-1.5 text-[13px] leading-[1.8] text-[#6E4518]">
-                          {DISAMBIGUATION_NOTICE.body}
-                        </p>
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {DISAMBIGUATION_NOTICE.unrelatedExamples.map((example) => (
-                            <span
-                              key={example}
-                              className="rounded border border-[#E5C99F] bg-white/75 px-2.5 py-1 text-[11.5px] text-[#7A4D1D]"
-                            >
-                              非本机构：{example}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
                     </div>
                   </div>
-                </div>
-              </div>
-            </div>
-          </section>
 
-          {/* 5. Deep Indigo-Slate Architectural Contact & Participation Band (#contact) */}
-          <section id="contact" className="scroll-mt-20 bg-[#121E28] py-20 text-[#F5F3EE] lg:py-24">
-            <div className="mx-auto grid w-full max-w-[1200px] grid-cols-1 gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:px-10">
-              {/* Left Invitation Copy */}
-              <div className="lg:col-span-6">
-                <p className="font-mono text-[11px] font-medium tracking-[0.16em] text-[#E5A952] uppercase">
-                  04 / CONTACT & COLLABORATION
-                </p>
-                <h2 className="mt-3 font-editorial text-3xl leading-snug font-semibold tracking-tight text-white sm:text-[38px]">
-                  与晨希同行，
-                  <br />
-                  让善意落到身边每一餐。
-                </h2>
-                <p className="mt-4 max-w-lg text-[14.5px] leading-[1.85] text-[#B6C2CE]">
-                  无论是社区老年幸福食堂合作、物资定向对接、一线志愿参与，还是核验公益信息与获取活动现场图文档案，欢迎随时与我们取得联系。
-                </p>
-
-                <ul className="mt-8 space-y-4 border-t border-white/12 pt-7">
-                  {COLLABORATION_CHANNELS.map((channel) => (
-                    <li key={channel.title} className="flex items-start gap-3">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#E5A952]" />
-                      <div>
-                        <h3 className="text-[14px] font-semibold text-white">{channel.title}</h3>
-                        <p className="mt-0.5 text-[13px] leading-relaxed text-[#9BAAB8]">
-                          {channel.description}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Right Direct Contact Modules */}
-              <div className="flex flex-col justify-center gap-5 lg:col-span-6">
-                {/* Phone Contact Card */}
-                <div className="rounded-xl border border-[#2A3D4E] bg-[#1A2A37] p-6 sm:p-7">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 text-xs font-medium text-[#E5A952]">
-                      <Phone className="h-4 w-4" />
-                      <span>机构联系电话</span>
-                    </span>
-                    <span className="text-[11px] text-[#8FA0B0]">公益咨询 / 合作 / 资料获取</span>
-                  </div>
-
-                  <p className="mt-4 font-mono text-3xl font-semibold tracking-wider text-white tabular-nums sm:text-[34px]">
-                    {formattedPhone}
-                  </p>
-
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                  {/* Direct Action Row */}
+                  <div className="mt-8 flex flex-wrap items-center gap-4">
                     <a
                       href={telHref}
-                      className="inline-flex items-center gap-2 rounded-md bg-[#C87D2F] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#B26B22]"
+                      className="inline-flex items-center gap-2 bg-[#B97A3D] px-6 py-3 text-xs font-semibold tracking-wide text-white transition-colors hover:bg-[#A16830]"
                     >
                       <Phone className="h-3.5 w-3.5" />
                       <span>直接拨打电话</span>
                     </a>
 
-                    <CopyFeedbackButton
-                      value={CHENXI_ORGANIZATION.phoneRaw}
+                    <a
+                      href={smsHref}
+                      className="inline-flex items-center gap-2 border border-white/25 px-5 py-3 text-xs font-medium tracking-wide text-white transition-colors hover:border-[#DFAA6B] hover:text-[#DFAA6B]"
+                    >
+                      <MessageSquareText className="h-3.5 w-3.5" />
+                      <span>发送短信咨询</span>
+                    </a>
+
+                    <InlineCopyButton
+                      value={CHENXI_ORG.phoneRaw}
                       label="复制号码"
                       copiedLabel="号码已复制"
-                      variant="dark"
-                      className="px-4 py-2.5"
+                      tone="dark"
+                      className="px-2 py-2"
                     />
                   </div>
                 </div>
 
-                {/* Address & Supervision Card */}
-                <div className="rounded-xl border border-[#2A3D4E] bg-[#1A2A37] p-6 sm:p-7">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <span className="inline-flex items-center gap-2 text-xs font-medium text-[#E5A952]">
-                        <MapPin className="h-4 w-4" />
-                        <span>机构注册与办公地址</span>
-                      </span>
-                      <p className="mt-3 text-[15px] leading-relaxed font-medium text-white">
-                        {CHENXI_ORGANIZATION.registeredAddress}
-                      </p>
+                {/* Right Column: Physical Address & Map Navigation + Registration Authority */}
+                <div className="flex flex-col justify-between gap-10 lg:col-span-5">
+                  <div>
+                    <p className="text-xs tracking-[0.16em] text-[#9AA8B6]">办公与注册地址</p>
+                    <p className="mt-4 font-editorial text-xl leading-relaxed font-medium text-white">
+                      {CHENXI_ORG.registeredAddress}
+                    </p>
+                    <div className="mt-5 flex flex-wrap items-center gap-6 text-xs">
+                      <a
+                        href={mapHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-medium text-[#DFAA6B] transition-colors hover:text-[#F6D39A]"
+                      >
+                        <MapPin className="h-3.5 w-3.5" />
+                        <span>在高德地图中查看</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                      <InlineCopyButton
+                        value={CHENXI_ORG.registeredAddress}
+                        label="复制地址"
+                        copiedLabel="地址已复制"
+                        tone="dark"
+                      />
                     </div>
                   </div>
 
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                    <div className="text-xs text-[#9BAAB8]">
-                      <span>登记机关：</span>
-                      <span className="font-medium text-[#DCE4EC]">
-                        昆明市{CHENXI_ORGANIZATION.registrationAuthority}
-                      </span>
-                    </div>
-                    <CopyFeedbackButton
-                      value={CHENXI_ORGANIZATION.registeredAddress}
-                      label="复制地址"
-                      copiedLabel="地址已复制"
-                      variant="dark"
-                    />
+                  <div className="border-t border-white/12 pt-8">
+                    <p className="text-xs tracking-[0.16em] text-[#9AA8B6]">登记机关与法定代表人</p>
+                    <p className="mt-3 text-sm leading-relaxed text-[#DCE3EA]">
+                      {CHENXI_ORG.registrationAuthority}
+                      <span className="mx-2.5 text-white/25">·</span>
+                      理事长 {CHENXI_ORG.legalRepresentative}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -855,36 +823,35 @@ export function PublicWebsiteView() {
           </section>
         </main>
 
-        {/* Dignified Dark Footer with Restrained Internal Staff Entry */}
-        <footer className="border-t border-white/10 bg-[#0B141C] text-[#90A0B0]">
-          <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-5 py-9 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10">
-            <div className="flex items-start gap-3">
-              <ChenxiEmblem size={30} variant="light" />
-              <div>
-                <p className="font-editorial text-sm font-semibold text-[#F5F3EE]">
-                  {CHENXI_ORGANIZATION.fullName}
-                </p>
-                <p className="mt-1 font-mono text-[11px] text-[#7D8E9E] tabular-nums">
-                  统一社会信用代码：{CHENXI_ORGANIZATION.creditCode} · 登记机关：
-                  {CHENXI_ORGANIZATION.registrationAuthority}
-                </p>
+        {/* Minimalist Architectural Footer */}
+        <footer className="border-t border-white/10 bg-[#111B26] text-[#8B9AA8]">
+          <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-5 px-6 py-8 sm:px-10 lg:flex-row lg:items-center lg:justify-between lg:px-14">
+            <div className="flex items-center gap-3">
+              <ChenxiEmblem size={24} variant="light" />
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="font-editorial text-sm font-medium text-[#FAF9F6]">
+                  {CHENXI_ORG.fullName}
+                </span>
+                <span className="font-mono text-[11px] text-[#738291] tabular-nums">
+                  {CHENXI_ORG.creditCode}
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs">
-              {WEBSITE_NAV_ITEMS.map((item) => (
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-2 text-xs">
+              {NAV_ITEMS.map((item) => (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
-                  className="text-[#90A0B0] transition-colors hover:text-white"
+                  className="text-[#8B9AA8] transition-colors hover:text-white"
                 >
                   {item.label}
                 </a>
               ))}
               <span className="hidden h-3 w-px bg-white/15 sm:inline-block" />
-              <WorkspaceEntryLink className="inline-flex items-center gap-1 font-medium text-[#E5A952] transition-colors hover:text-[#F6D59B]">
-                <span>工作人员工作台登录</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+              <WorkspaceEntryLink className="inline-flex items-center gap-1 font-medium text-[#DFAA6B] transition-colors hover:text-[#F6D39A]">
+                <span>内部工作台</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </WorkspaceEntryLink>
             </div>
           </div>

@@ -5,54 +5,39 @@ interface ChenxiEmblemProps {
 }
 
 /**
- * Custom architectural dawn emblem for 昆明市官渡区晨希公益服务中心.
- * Combines a rising morning sun (晨希) cradled by a warm horizon bowl/arch.
+ * Minimal architectural dawn emblem for 昆明市官渡区晨希公益服务中心.
  */
-export function ChenxiEmblem({ size = 32, variant = "dark", className = "" }: ChenxiEmblemProps) {
-  const frameStroke = variant === "dark" ? "#121E28" : "#F5F3EE";
-  const bowlStroke = variant === "dark" ? "#121E28" : "#F5F3EE";
-  const sunFill = variant === "dark" ? "#C87D2F" : "#E5A952";
-  const rayStroke = variant === "dark" ? "#C87D2F" : "#E5A952";
+export function ChenxiEmblem({ size = 28, variant = "dark", className = "" }: ChenxiEmblemProps) {
+  const primaryStroke = variant === "dark" ? "#16222F" : "#FAF9F6";
+  const accentColor = variant === "dark" ? "#B97A3D" : "#DFAA6B";
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 36 36"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
       className={`shrink-0 select-none ${className}`}
     >
-      <rect
-        x="1.25"
-        y="1.25"
-        width="33.5"
-        height="33.5"
-        rx="8"
-        stroke={frameStroke}
-        strokeOpacity={variant === "dark" ? "0.18" : "0.24"}
-        strokeWidth="1.25"
+      <circle
+        cx="16"
+        cy="16"
+        r="14.75"
+        stroke={primaryStroke}
+        strokeOpacity={variant === "dark" ? "0.2" : "0.28"}
+        strokeWidth="1.2"
       />
-      {/* Subtle morning rays */}
       <path
-        d="M18 6.75V9.25M11.6 9.6L13.2 11.2M24.4 9.6L22.8 11.2"
-        stroke={rayStroke}
-        strokeWidth="1.4"
-        strokeLinecap="round"
+        d="M11 17.5C11 14.7386 13.2386 12.5 16 12.5C18.7614 12.5 21 14.7386 21 17.5H11Z"
+        fill={accentColor}
       />
-      {/* Rising morning sun */}
+      <path d="M7.75 19.25H24.25" stroke={primaryStroke} strokeWidth="1.35" strokeLinecap="round" />
       <path
-        d="M12.25 19.75C12.25 16.5744 14.8244 14 18 14C21.1756 14 23.75 16.5744 23.75 19.75H12.25Z"
-        fill={sunFill}
-      />
-      {/* Horizon line */}
-      <path d="M8.5 21.75H27.5" stroke={bowlStroke} strokeWidth="1.5" strokeLinecap="round" />
-      {/* Cradling bowl / community warmth arc */}
-      <path
-        d="M10.5 24.5C12.2 27.2 14.95 28.75 18 28.75C21.05 28.75 23.8 27.2 25.5 24.5"
-        stroke={bowlStroke}
-        strokeWidth="1.65"
+        d="M9.75 21.75C11.2 24.1 13.45 25.4 16 25.4C18.55 25.4 20.8 24.1 22.25 21.75"
+        stroke={primaryStroke}
+        strokeWidth="1.45"
         strokeLinecap="round"
       />
     </svg>
