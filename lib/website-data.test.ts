@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CHENXI_ORG,
+  COMMUNITY_MOMENTS,
   COMMUNITY_PHOTOS,
   CONTACT_TOPICS,
   ELDERLY_CANTEEN_STORY,
@@ -120,6 +121,27 @@ describe("website-data", () => {
     }
 
     expect(totalBytes).toBeLessThan(1_350 * 1024);
+  });
+
+  it("adds three close-up community moments for the photo-led narrative", () => {
+    expect(COMMUNITY_MOMENTS).toHaveLength(3);
+    expect(COMMUNITY_MOMENTS.map((moment) => moment.id)).toEqual([
+      "home-visit",
+      "mooncake",
+      "supplies",
+    ]);
+
+    let totalBytes = 0;
+    for (const moment of COMMUNITY_MOMENTS) {
+      expectWebpAsset(moment.src, 220 * 1024);
+      totalBytes += statSync(
+        path.join(process.cwd(), "public", moment.src.replace(/^\//, "")),
+      ).size;
+      expect(moment.title.length).toBeGreaterThan(8);
+      expect(moment.body.length).toBeGreaterThan(20);
+    }
+
+    expect(totalBytes).toBeLessThan(480 * 1024);
   });
 
   it("provides a compact registration certificate image for the archival section", () => {
