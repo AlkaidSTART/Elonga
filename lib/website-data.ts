@@ -63,6 +63,18 @@ export interface CommunityPhoto {
   orientation: "landscape" | "portrait";
 }
 
+export interface CommunityMoment {
+  id: string;
+  src: string;
+  alt: string;
+  index: string;
+  title: string;
+  body: string;
+  dateLabel: string;
+  width: number;
+  height: number;
+}
+
 export interface ProjectMetric {
   value: string;
   label: string;
@@ -328,6 +340,42 @@ export const COMMUNITY_PHOTOS: CommunityPhoto[] = [
     width: 1280,
     height: 720,
     orientation: "landscape",
+  },
+];
+
+export const COMMUNITY_MOMENTS: CommunityMoment[] = [
+  {
+    id: "home-visit",
+    src: "/images/community-impact/moments/moment-home-visit.webp",
+    alt: "志愿者在社区长者家中围坐交流，并送上生活物资",
+    index: "01",
+    title: "门打开以后，陪伴才开始。",
+    body: "志愿者入户探访社区长者，送去生活物资，也坐下来听一听最近的身体、用药和生活近况。",
+    dateLabel: "2026.09.17",
+    width: 1280,
+    height: 1129,
+  },
+  {
+    id: "mooncake",
+    src: "/images/community-impact/moments/moment-mooncake.webp",
+    alt: "长润社区中秋主题活动上，长者们手捧自己制作的月饼合影",
+    index: "02",
+    title: "一只月饼，让节日重新有了相聚。",
+    body: "长润社区中秋主题活动上，长者们一起做月饼、聊家常，熟悉的邻里关系在笑声里重新聚拢。",
+    dateLabel: "2026.09.16",
+    width: 1280,
+    height: 971,
+  },
+  {
+    id: "supplies",
+    src: "/images/community-impact/moments/moment-supplies.webp",
+    alt: "社区长者和志愿者手拿中秋慰问物资在活动现场合影",
+    index: "03",
+    title: "把生活所需，稳稳递到手里。",
+    body: "从米油到节日慰问品，物资不只是物件，它让一次见面、一次问候有了最具体的由头。",
+    dateLabel: "2026.09.16",
+    width: 1280,
+    height: 822,
   },
 ];
 

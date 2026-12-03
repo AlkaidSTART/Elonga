@@ -26,6 +26,7 @@ import { WorkspaceEntryLink } from "@/components/website/WorkspaceEntryLink";
 import {
   CHENXI_ORG,
   CONTACT_TOPICS,
+  COMMUNITY_MOMENTS,
   COMMUNITY_PHOTOS,
   ELDERLY_CANTEEN_STORY,
   HERO_METRICS,
@@ -798,11 +799,107 @@ export function PublicWebsiteView() {
                   </h2>
                 </div>
                 <p className="max-w-md text-sm leading-relaxed text-[#6E5C4E] lg:text-right">
-                  回顾2026年的真实社区现场，也公开“彩云拾光·暖阳社区”一期项目的服务规模与执行计划。
+                  先看2026年的真实社区现场，再看“彩云拾光·暖阳社区”一期如何把这份陪伴延续到十个社区。
                 </p>
               </div>
 
-              <div className="mt-8 overflow-hidden rounded-2xl border border-[#E2D2BA] bg-[#FFFDF8]">
+              <div className="mt-8 flex flex-col justify-between gap-2 border-b border-[#2A2018]/12 pb-3 sm:flex-row sm:items-end">
+                <p className="font-mono text-[11px] font-medium tracking-[0.08em] text-[#B84C27] tabular-nums">
+                  2026.09 · 真实瞬间
+                </p>
+                <p className="text-xs text-[#8E7A67]">不是效果图，是社区里发生过的瞬间。</p>
+              </div>
+
+              <div className="mt-3 grid gap-2.5 lg:grid-cols-12 lg:gap-3">
+                <figure className="relative h-[430px] overflow-hidden rounded-2xl border border-[#E5D7C3] bg-[#2A2018] sm:h-[560px] lg:col-span-5 lg:h-[620px]">
+                  <Image
+                    src={COMMUNITY_MOMENTS[0].src}
+                    alt={COMMUNITY_MOMENTS[0].alt}
+                    fill
+                    loading="lazy"
+                    decoding="async"
+                    quality={80}
+                    sizes="(max-width: 1024px) 100vw, 42vw"
+                    className="object-cover transition-transform duration-700 ease-out hover:scale-[1.012]"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#181816]/92 via-[#181816]/28 to-transparent"
+                  />
+                  <figcaption className="absolute inset-x-0 bottom-0 p-6 text-[#FFFDF8] sm:p-8">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="font-mono text-[11px] text-[#F1D2B5] tabular-nums">
+                        {COMMUNITY_MOMENTS[0].index} · 入户
+                      </span>
+                      <span className="font-mono text-[10px] text-[#FFFDF8]/68 tabular-nums">
+                        {COMMUNITY_MOMENTS[0].dateLabel}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 font-editorial text-2xl leading-[1.3] font-semibold tracking-tight sm:text-[31px]">
+                      {COMMUNITY_MOMENTS[0].title}
+                    </h3>
+                    <p className="mt-2 max-w-md text-xs leading-[1.8] text-[#FFFDF8]/80 sm:text-[13px]">
+                      {COMMUNITY_MOMENTS[0].body}
+                    </p>
+                  </figcaption>
+                </figure>
+
+                <div className="grid gap-2.5 lg:col-span-7 lg:h-[620px] lg:grid-rows-2 lg:gap-3">
+                  {COMMUNITY_MOMENTS.slice(1).map((moment) => (
+                    <figure
+                      key={moment.id}
+                      className="relative h-[280px] overflow-hidden rounded-2xl border border-[#E5D7C3] bg-[#2A2018] sm:h-[340px] lg:h-auto"
+                    >
+                      <Image
+                        src={moment.src}
+                        alt={moment.alt}
+                        fill
+                        loading="lazy"
+                        decoding="async"
+                        quality={80}
+                        sizes="(max-width: 1024px) 100vw, 58vw"
+                        className="object-cover transition-transform duration-700 ease-out hover:scale-[1.012]"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#181816]/88 via-[#181816]/18 to-transparent"
+                      />
+                      <figcaption className="absolute inset-x-0 bottom-0 flex flex-col justify-end p-5 text-[#FFFDF8] sm:p-6">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-mono text-[11px] text-[#F1D2B5] tabular-nums">
+                            {moment.index} · {moment.id === "mooncake" ? "围坐" : "送达"}
+                          </span>
+                          <span className="font-mono text-[10px] text-[#FFFDF8]/68 tabular-nums">
+                            {moment.dateLabel}
+                          </span>
+                        </div>
+                        <h3 className="mt-1.5 font-editorial text-xl leading-tight font-semibold tracking-tight sm:text-2xl">
+                          {moment.title}
+                        </h3>
+                        <p className="mt-1.5 max-w-2xl text-[11px] leading-[1.7] text-[#FFFDF8]/76 sm:text-xs">
+                          {moment.body}
+                        </p>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-12 flex flex-col justify-between gap-3 border-b border-[#2A2018]/12 pb-4 lg:flex-row lg:items-end">
+                <div>
+                  <p className="font-mono text-[11px] font-medium tracking-[0.08em] text-[#B84C27] tabular-nums">
+                    2027 · 一期计划
+                  </p>
+                  <h3 className="mt-1.5 font-editorial text-2xl font-semibold tracking-tight text-[#2A2018] sm:text-[30px]">
+                    让一次见面，成为持续一年的陪伴。
+                  </h3>
+                </div>
+                <p className="max-w-md text-xs leading-relaxed text-[#8E7A67] lg:text-right">
+                  以下为拟实施目标，依据项目方案公开呈现，执行进展将按周期持续更新。
+                </p>
+              </div>
+
+              <div className="mt-5 overflow-hidden rounded-2xl border border-[#E2D2BA] bg-[#FFFDF8]">
                 <div className="grid grid-cols-1 lg:grid-cols-12">
                   <div className="border-b border-[#E2D2BA] bg-[linear-gradient(155deg,#F2EEE1_0%,#F7EFE3_100%)] p-7 sm:p-9 lg:col-span-5 lg:border-r lg:border-b-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -959,7 +1056,7 @@ export function PublicWebsiteView() {
                     把真实发生的，留在官网上。
                   </h3>
                 </div>
-                <span className="text-xs text-[#8E7A67]">8 帧现场记录 · 已压缩为 WebP</span>
+                <span className="text-xs text-[#8E7A67]">8 帧现场档案 · 已压缩为 WebP</span>
               </div>
 
               <div className="mt-5 grid grid-cols-2 items-start gap-2.5 lg:grid-cols-12 lg:gap-3">
