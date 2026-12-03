@@ -26,11 +26,16 @@ import { WorkspaceEntryLink } from "@/components/website/WorkspaceEntryLink";
 import {
   CHENXI_ORG,
   CONTACT_TOPICS,
+  COMMUNITY_PHOTOS,
   ELDERLY_CANTEEN_STORY,
   HERO_METRICS,
   NAV_ITEMS,
+  PROJECT_METRICS,
+  PROJECT_SERVICES,
   REGISTRY_ROWS,
+  REGISTRATION_CERTIFICATE,
   SERVICE_DOMAINS,
+  WARM_SUNLIGHT_PROJECT,
   WEBSITE_HERO_MEDIA,
   type ServiceDomain,
   buildAmapSearchHref,
@@ -40,6 +45,28 @@ import {
 } from "@/lib/website-data";
 
 const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
+
+const COMMUNITY_PHOTO_LAYOUTS = [
+  "col-span-2 lg:col-span-7",
+  "col-span-1 lg:col-span-5",
+  "col-span-1 lg:col-span-5",
+  "col-span-2 lg:col-span-7",
+  "col-span-1 lg:col-span-4",
+  "col-span-1 lg:col-span-4",
+  "col-span-2 lg:col-span-4",
+  "col-span-2 lg:col-span-12",
+] as const;
+
+const COMMUNITY_PHOTO_ASPECTS = [
+  "aspect-[16/11]",
+  "aspect-square",
+  "aspect-square",
+  "aspect-[16/11]",
+  "aspect-square",
+  "aspect-square",
+  "aspect-square",
+  "aspect-[16/7]",
+] as const;
 
 interface InlineCopyButtonProps {
   value: string;
@@ -755,13 +782,229 @@ export function PublicWebsiteView() {
             </div>
           </section>
 
-          {/* ACT III · Interactive Four-Domain Warm Editorial Showcase (#mission) */}
+          {/* ACT III · Community Footprint, Project Ledger & Real Event Gallery (#impact) */}
+          <section
+            id="impact"
+            className="cv-auto-section scroll-mt-14 border-y border-[#E5D7C3] bg-[#FAF4E9]/72 py-12 lg:py-18"
+          >
+            <div className="mx-auto w-full max-w-[1140px] px-5 sm:px-8">
+              <div className="flex flex-col justify-between gap-4 border-b border-[#2A2018]/12 pb-6 lg:flex-row lg:items-end">
+                <div>
+                  <p className="font-mono text-xs font-medium tracking-[0.08em] text-[#B84C27]">
+                    03 · 社区足迹
+                  </p>
+                  <h2 className="mt-2 max-w-2xl font-editorial text-3xl leading-[1.16] font-semibold tracking-tight text-[#2A2018] sm:text-[42px]">
+                    从一次敲门，到十个社区的长期陪伴。
+                  </h2>
+                </div>
+                <p className="max-w-md text-sm leading-relaxed text-[#6E5C4E] lg:text-right">
+                  回顾2026年的真实社区现场，也公开“彩云拾光·暖阳社区”一期项目的服务规模与执行计划。
+                </p>
+              </div>
+
+              <div className="mt-8 overflow-hidden rounded-2xl border border-[#E2D2BA] bg-[#FFFDF8]">
+                <div className="grid grid-cols-1 lg:grid-cols-12">
+                  <div className="border-b border-[#E2D2BA] bg-[linear-gradient(155deg,#F2EEE1_0%,#F7EFE3_100%)] p-7 sm:p-9 lg:col-span-5 lg:border-r lg:border-b-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-[#3E5640]/22 bg-[#EDF0E4] px-3 py-1 text-[11px] font-medium text-[#3E5640]">
+                        {WARM_SUNLIGHT_PROJECT.statusLabel}
+                      </span>
+                      <span className="rounded-full border border-[#D8C4AA] bg-[#FFFDF8]/78 px-3 py-1 text-[11px] text-[#7D6854]">
+                        公募支持 · {WARM_SUNLIGHT_PROJECT.publicFundraiser}
+                      </span>
+                    </div>
+
+                    <p className="mt-6 text-xs font-medium tracking-[0.06em] text-[#8E7A67]">
+                      {WARM_SUNLIGHT_PROJECT.subtitle}
+                    </p>
+                    <h3 className="mt-2 font-editorial text-3xl leading-tight font-semibold tracking-tight text-[#2A2018] sm:text-[36px]">
+                      {WARM_SUNLIGHT_PROJECT.name}
+                    </h3>
+                    <p className="mt-4 text-[14.5px] leading-[1.88] text-[#57473B]">
+                      {WARM_SUNLIGHT_PROJECT.lead}
+                    </p>
+
+                    <dl className="mt-7 divide-y divide-[#D8CCB9] border-y border-[#D8CCB9]">
+                      {[
+                        { label: "项目周期", value: WARM_SUNLIGHT_PROJECT.period },
+                        { label: "服务范围", value: WARM_SUNLIGHT_PROJECT.serviceArea },
+                        { label: "执行机构", value: WARM_SUNLIGHT_PROJECT.executor },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className="flex items-start justify-between gap-5 py-3 text-xs"
+                        >
+                          <dt className="shrink-0 text-[#8E7A67]">{item.label}</dt>
+                          <dd className="text-right leading-relaxed font-medium text-[#2A2018]">
+                            {item.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+
+                    <div className="mt-6 border-l-2 border-[#B84C27]/55 pl-4">
+                      <p className="text-xs font-medium text-[#8E7A67]">从已有基础向前一步</p>
+                      <p className="mt-1.5 text-xs leading-[1.82] text-[#5C4C3F]">
+                        {WARM_SUNLIGHT_PROJECT.foundation}
+                      </p>
+                    </div>
+
+                    <div className="mt-6 border-t border-[#D8CCB9] pt-5">
+                      <div className="flex items-center justify-between gap-3 text-[11px]">
+                        <span className="font-medium text-[#6E5C4E]">预算结构</span>
+                        <span className="font-mono text-[#8E7A67] tabular-nums">
+                          {WARM_SUNLIGHT_PROJECT.fundraisingGoal}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex h-1.5 overflow-hidden rounded-full bg-[#E7D3BC]">
+                        <span className="w-[90.5%] bg-[#3E5640]" />
+                        <span className="flex-1 bg-[#C2542D]" />
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-3 text-[11px]">
+                        <div>
+                          <p className="flex items-center gap-1.5 text-[#6E5C4E]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#3E5640]" />
+                            直接服务支出 {WARM_SUNLIGHT_PROJECT.directServiceShare}
+                          </p>
+                          <p className="mt-1 font-mono font-medium text-[#2A2018] tabular-nums">
+                            1,448,000 元
+                          </p>
+                        </div>
+                        <div>
+                          <p className="flex items-center gap-1.5 text-[#6E5C4E]">
+                            <span className="h-1.5 w-1.5 rounded-full bg-[#C2542D]" />
+                            管理费用 {WARM_SUNLIGHT_PROJECT.managementFeeShare}
+                          </p>
+                          <p className="mt-1 font-mono font-medium text-[#2A2018] tabular-nums">
+                            152,000 元
+                          </p>
+                        </div>
+                      </div>
+                      <p className="mt-4 border-t border-[#D8CCB9] pt-4 text-[11px] leading-[1.75] text-[#6E5C4E]">
+                        项目不供应餐食，把资源集中在定期探访、健康支持与社区参与，补足既有社区食堂和老年餐桌覆盖不到的服务。
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="lg:col-span-7">
+                    <dl className="grid grid-cols-1 gap-px bg-[#E5D7C3] sm:grid-cols-2">
+                      {PROJECT_METRICS.map((metric) => (
+                        <div key={metric.label} className="bg-[#FFFDF8] p-6 sm:p-7">
+                          <dt className="text-[11px] font-medium tracking-[0.05em] text-[#8E7A67]">
+                            {metric.label}
+                          </dt>
+                          <dd
+                            className={`mt-2 text-[29px] leading-none font-semibold tracking-tight text-[#B84C27] sm:text-[32px] ${
+                              metric.monospace ? "font-mono tabular-nums" : "font-editorial"
+                            }`}
+                          >
+                            {metric.value}
+                          </dd>
+                          <p className="mt-3 text-xs leading-relaxed text-[#6E5C4E]">
+                            {metric.detail}
+                          </p>
+                        </div>
+                      ))}
+                    </dl>
+
+                    <div className="p-6 sm:p-8">
+                      <div className="flex items-end justify-between gap-4 border-b border-[#E5D7C3] pb-4">
+                        <div>
+                          <p className="text-[11px] font-medium tracking-[0.05em] text-[#8E7A67]">
+                            四类服务
+                          </p>
+                          <h4 className="mt-1 font-editorial text-xl font-semibold tracking-tight text-[#2A2018]">
+                            一条完整的社区陪伴链。
+                          </h4>
+                        </div>
+                        <span className="hidden font-mono text-[11px] text-[#9A8572] tabular-nums sm:inline">
+                          01—04
+                        </span>
+                      </div>
+
+                      <div className="divide-y divide-[#EEE2D0]">
+                        {PROJECT_SERVICES.map((service) => (
+                          <div
+                            key={service.index}
+                            className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 py-4 sm:grid-cols-[auto_1fr_auto] sm:items-center"
+                          >
+                            <span className="font-mono text-[11px] text-[#B84C27] tabular-nums">
+                              {service.index}
+                            </span>
+                            <div>
+                              <p className="font-editorial text-[16px] font-semibold text-[#2A2018]">
+                                {service.title}
+                              </p>
+                              <p className="mt-1 text-xs leading-[1.75] text-[#6E5C4E]">
+                                {service.description}
+                              </p>
+                            </div>
+                            <span className="col-start-2 w-fit rounded bg-[#FBF1E5] px-2 py-1 font-mono text-[10px] font-medium text-[#9A4A22] tabular-nums sm:col-start-auto sm:whitespace-nowrap">
+                              {service.target}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-11 flex flex-col justify-between gap-3 border-b border-[#2A2018]/12 pb-4 sm:flex-row sm:items-end">
+                <div>
+                  <p className="font-mono text-[11px] font-medium tracking-[0.08em] text-[#B84C27] tabular-nums">
+                    2026.09 · 社区现场
+                  </p>
+                  <h3 className="mt-1.5 font-editorial text-2xl font-semibold tracking-tight text-[#2A2018] sm:text-[30px]">
+                    把真实发生的，留在官网上。
+                  </h3>
+                </div>
+                <span className="text-xs text-[#8E7A67]">8 帧现场记录 · 已压缩为 WebP</span>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 items-start gap-2.5 lg:grid-cols-12 lg:gap-3">
+                {COMMUNITY_PHOTOS.map((photo, index) => (
+                  <figure
+                    key={photo.id}
+                    className={`group overflow-hidden rounded-xl border border-[#E5D7C3] bg-[#FFFDF8] ${COMMUNITY_PHOTO_LAYOUTS[index]}`}
+                  >
+                    <div className={`relative overflow-hidden ${COMMUNITY_PHOTO_ASPECTS[index]}`}>
+                      <Image
+                        src={photo.src}
+                        alt={photo.alt}
+                        fill
+                        loading="lazy"
+                        decoding="async"
+                        quality={78}
+                        sizes={index === 7 ? "100vw" : "(max-width: 768px) 50vw, 50vw"}
+                        className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.015]"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2A2018]/36 via-transparent to-transparent"
+                      />
+                    </div>
+                    <figcaption className="flex items-start justify-between gap-3 px-3 py-3 sm:px-4">
+                      <span className="text-xs leading-relaxed font-medium text-[#3B2D23]">
+                        {photo.caption}
+                      </span>
+                      <span className="shrink-0 font-mono text-[10px] text-[#9A8572] tabular-nums">
+                        {photo.dateLabel}
+                      </span>
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* ACT IV · Interactive Four-Domain Warm Editorial Showcase (#mission) */}
           <section id="mission" className="cv-auto-section scroll-mt-14 py-12 lg:py-18">
             <div className="mx-auto w-full max-w-[1140px] px-5 sm:px-8">
               <div className="flex flex-col items-start justify-between gap-5 border-b border-[#2A2018]/12 pb-6 lg:flex-row lg:items-end">
                 <div>
                   <p className="font-mono text-xs font-medium tracking-[0.08em] text-[#B84C27]">
-                    02 · 服务领域
+                    04 · 服务领域
                   </p>
                   <h2 className="mt-2 font-editorial text-3xl leading-[1.16] font-semibold tracking-tight text-[#2A2018] sm:text-[42px]">
                     四大公益方向，各有落点。
@@ -893,13 +1136,13 @@ export function PublicWebsiteView() {
             </div>
           </section>
 
-          {/* ACT IV · Warm Archival Institutional Registry Matrix (#about) */}
+          {/* ACT V · Warm Archival Institutional Registry Matrix (#about) */}
           <section id="about" className="cv-auto-section scroll-mt-14 py-12 lg:py-16">
             <div className="mx-auto w-full max-w-[1140px] px-5 sm:px-8">
               <div className="flex flex-col justify-between gap-4 border-b border-[#2A2018]/12 pb-6 lg:flex-row lg:items-end">
                 <div>
                   <p className="font-mono text-xs font-medium tracking-[0.08em] text-[#B84C27]">
-                    03 · 机构档案
+                    05 · 机构档案
                   </p>
                   <h2 className="mt-2 font-editorial text-3xl leading-[1.16] font-semibold tracking-tight text-[#2A2018] sm:text-[40px]">
                     公开透明，经得起核验。
@@ -937,17 +1180,76 @@ export function PublicWebsiteView() {
                   </div>
                 ))}
               </dl>
+
+              <div className="mt-6 grid overflow-hidden rounded-2xl border border-[#E5D7C3] bg-[#FFFDF8] md:grid-cols-[minmax(0,1.38fr)_minmax(300px,0.82fr)]">
+                <a
+                  href={REGISTRATION_CERTIFICATE.src}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="查看民办非企业单位登记证书原图"
+                  className="group relative aspect-[18/13] overflow-hidden border-b border-[#E5D7C3] bg-[#EEE8DC] md:border-r md:border-b-0"
+                >
+                  <Image
+                    src={REGISTRATION_CERTIFICATE.src}
+                    alt={REGISTRATION_CERTIFICATE.alt}
+                    fill
+                    loading="lazy"
+                    decoding="async"
+                    quality={82}
+                    sizes="(max-width: 768px) 100vw, 720px"
+                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.01]"
+                  />
+                  <span className="absolute right-3 bottom-3 rounded-full border border-[#FFFDF8]/35 bg-[#2A2018]/72 px-3 py-1 text-[10px] font-medium text-[#FFFDF8] backdrop-blur-sm">
+                    查看原图
+                  </span>
+                </a>
+
+                <div className="flex flex-col justify-between p-7 sm:p-9">
+                  <div>
+                    <p className="font-mono text-[11px] font-medium tracking-[0.06em] text-[#B84C27]">
+                      登记证书原件影像
+                    </p>
+                    <h3 className="mt-2 font-editorial text-2xl font-semibold tracking-tight text-[#2A2018] sm:text-[28px]">
+                      {REGISTRATION_CERTIFICATE.title}
+                    </h3>
+                    <p className="mt-3 max-w-xl text-sm leading-[1.86] text-[#6E5C4E]">
+                      证书由{REGISTRATION_CERTIFICATE.issuer}
+                      核发。页面所列机构名称、统一社会信用代码、法定代表人、业务范围与注册地址，均与登记证书保持一致。
+                    </p>
+                  </div>
+
+                  <dl className="mt-7 grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-[#E5D7C3] bg-[#E5D7C3] sm:grid-cols-2">
+                    {[
+                      { label: "发证机关", value: REGISTRATION_CERTIFICATE.issuer },
+                      { label: "发证日期", value: REGISTRATION_CERTIFICATE.issuedDate },
+                      { label: "统一社会信用代码", value: CHENXI_ORG.creditCode, mono: true },
+                      { label: "登记有效期", value: `至 ${CHENXI_ORG.validUntil}`, mono: true },
+                    ].map((item) => (
+                      <div key={item.label} className="bg-[#FCFAF5] px-4 py-3.5">
+                        <dt className="text-[11px] text-[#8E7A67]">{item.label}</dt>
+                        <dd
+                          className={`mt-1 text-[13px] font-medium text-[#2A2018] ${
+                            item.mono ? "font-mono tabular-nums" : ""
+                          }`}
+                        >
+                          {item.value}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </div>
             </div>
           </section>
 
-          {/* ACT V · Sunlit Warm Stationery Correspondence Sheet (#contact) */}
+          {/* ACT VI · Sunlit Warm Stationery Correspondence Sheet (#contact) */}
           <section id="contact" className="cv-auto-section scroll-mt-14 pt-6 pb-18 lg:pb-24">
             <div className="mx-auto w-full max-w-[1140px] px-5 sm:px-8">
               {/* Consistent Section Masthead */}
               <div className="flex flex-col justify-between gap-4 border-b border-[#2A2018]/12 pb-6 sm:flex-row sm:items-end">
                 <div>
                   <p className="font-mono text-xs font-medium tracking-[0.08em] text-[#B84C27]">
-                    04 · 联系我们
+                    06 · 联系我们
                   </p>
                   <h2 className="mt-2 font-editorial text-3xl leading-[1.16] font-semibold tracking-tight text-[#2A2018] sm:text-[42px]">
                     期待与您同行。

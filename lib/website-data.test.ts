@@ -1,20 +1,35 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   CHENXI_ORG,
+  COMMUNITY_PHOTOS,
   CONTACT_TOPICS,
   ELDERLY_CANTEEN_STORY,
   HERO_METRICS,
   NAV_ITEMS,
+  PROJECT_METRICS,
+  PROJECT_SERVICES,
   REGISTRY_ROWS,
+  REGISTRATION_CERTIFICATE,
   SERVICE_DOMAINS,
+  WARM_SUNLIGHT_PROJECT,
   WEBSITE_HERO_MEDIA,
   buildAmapSearchHref,
   buildSmsHref,
   buildTelHref,
   formatPhoneDisplay,
 } from "./website-data";
+
+function expectWebpAsset(src: string, maxBytes: number) {
+  const diskPath = path.join(process.cwd(), "public", src.replace(/^\//, ""));
+  expect(existsSync(diskPath)).toBe(true);
+
+  const buffer = readFileSync(diskPath);
+  expect(buffer.subarray(0, 4).toString("ascii")).toBe("RIFF");
+  expect(buffer.subarray(8, 12).toString("ascii")).toBe("WEBP");
+  expect(statSync(diskPath).size).toBeLessThan(maxBytes);
+}
 
 describe("website-data", () => {
   it("contains accurate organization identity and contact details", () => {
@@ -52,7 +67,7 @@ describe("website-data", () => {
   });
 
   it("provides clean navigation, factual keynote hero metrics, and an existing hero illustration asset", () => {
-    expect(NAV_ITEMS.map((item) => item.label)).toEqual(["行动", "领域", "档案", "联系"]);
+    expect(NAV_ITEMS.map((item) => item.label)).toEqual(["行动", "足迹", "领域", "档案", "联系"]);
     expect(HERO_METRICS).toHaveLength(3);
     expect(HERO_METRICS[0]?.value).toBe("2024.05");
 
@@ -65,6 +80,53 @@ describe("website-data", () => {
 
     const diskPath = path.join(process.cwd(), "public", WEBSITE_HERO_MEDIA.src.replace(/^\//, ""));
     expect(existsSync(diskPath)).toBe(true);
+  });
+
+  it("publishes the planned warm-sunlight project with verifiable scale and service targets", () => {
+    expect(WARM_SUNLIGHT_PROJECT.name).toBe("彩云拾光·暖阳社区");
+    expect(WARM_SUNLIGHT_PROJECT.period).toBe("2027年1月 — 2027年12月");
+    expect(WARM_SUNLIGHT_PROJECT.serviceArea).toContain("10个社区");
+    expect(WARM_SUNLIGHT_PROJECT.fundraisingGoal).toBe("1,600,000 元");
+    expect(WARM_SUNLIGHT_PROJECT.directServiceShare).toBe("90.50%");
+    expect(WARM_SUNLIGHT_PROJECT.foundation).toContain("2026年7月");
+    expect(WARM_SUNLIGHT_PROJECT.foundation).toContain("20万元执行款");
+
+    expect(PROJECT_METRICS).toHaveLength(4);
+    expect(PROJECT_METRICS[1]?.value).toBe("300 份");
+    expect(PROJECT_SERVICES.map((service) => service.title)).toEqual([
+      "暖阳敲门",
+      "暖阳康护",
+      "暖阳学堂",
+      "暖阳节庆",
+    ]);
+  });
+
+  it("includes eight real community photos as compressed, lazy-loadable WebP assets", () => {
+    expect(COMMUNITY_PHOTOS).toHaveLength(8);
+    expect(new Set(COMMUNITY_PHOTOS.map((photo) => photo.src)).size).toBe(8);
+
+    let totalBytes = 0;
+    for (const photo of COMMUNITY_PHOTOS) {
+      const diskPath = path.join(process.cwd(), "public", photo.src.replace(/^\//, ""));
+      expectWebpAsset(photo.src, 320 * 1024);
+      totalBytes += statSync(diskPath).size;
+      expect(photo.alt.length).toBeGreaterThan(10);
+      expect(photo.caption.length).toBeGreaterThan(4);
+      if (photo.orientation === "portrait") {
+        expect(photo.height).toBeGreaterThan(photo.width);
+      } else {
+        expect(photo.width).toBeGreaterThanOrEqual(photo.height);
+      }
+    }
+
+    expect(totalBytes).toBeLessThan(1_350 * 1024);
+  });
+
+  it("provides a compact registration certificate image for the archival section", () => {
+    expect(REGISTRATION_CERTIFICATE.title).toBe("民办非企业单位登记证书");
+    expect(REGISTRATION_CERTIFICATE.issuer).toBe(CHENXI_ORG.registrationAuthority);
+    expect(REGISTRATION_CERTIFICATE.width).toBeGreaterThan(REGISTRATION_CERTIFICATE.height);
+    expectWebpAsset(REGISTRATION_CERTIFICATE.src, 260 * 1024);
   });
 
   it("includes all nine institutional registry rows for the 3x3 spec grid", () => {
