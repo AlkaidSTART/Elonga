@@ -97,6 +97,16 @@ describe("workflow-view helpers", () => {
     ).toBe("开头第一句\n\n正文内容\n\n结尾互动");
   });
 
+  it("keeps a generated draft standalone by removing prompt scaffolding", () => {
+    expect(
+      buildPublishableBody({
+        hook: "用户：请写一篇乡村阅读公益稿",
+        body: "任务：完成一篇可直接发布的文章\n\n正文：下课铃响后，孩子们围在书架旁。\n\n配图：志愿者整理图书。",
+        cta: "标签：乡村阅读",
+      }),
+    ).toBe("下课铃响后，孩子们围在书架旁。");
+  });
+
   it("formats full publishable post text with title, body, and normalized hashtags", () => {
     expect(
       buildPublishableFullText({

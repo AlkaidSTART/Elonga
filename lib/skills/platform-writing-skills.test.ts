@@ -91,6 +91,8 @@ describe("platform writing skills", () => {
       expect(output.skillTraces[0]?.skillId).toBe(expected.id);
       expect(output.skillTraces[0]?.skillName).toBe(expected.name);
       expect(output.result.platform).toBe(platform);
+      expect(output.result.cta).toBe("");
+      expect(output.result.body).not.toContain("如果你也愿意支持这次公益行动");
       expect(output.result.tips).toEqual(PLATFORM_WRITING_SKILLS[platform].quickHighlights);
     }
   });
@@ -124,6 +126,7 @@ describe("platform writing skills", () => {
       contentType: "story",
       wordCount: "short",
       topic: "社区流浪猫冬季保暖屋搭建",
+      imageCaptions: ["志愿者在避风角落放置纸箱猫窝", "居民一起整理旧毛衣"],
       modelConfig: {
         apiKey: "test-key",
         baseUrl: "https://example.com/v1",
@@ -141,8 +144,11 @@ describe("platform writing skills", () => {
 
     const copywritingArgs = copywritingCall?.[0] as { systemPrompt: string; userPrompt: string };
     expect(copywritingArgs.systemPrompt).toContain("抖音图文创作技能");
+    expect(copywritingArgs.systemPrompt).toContain("不要输出 Markdown 图片语法");
     expect(copywritingArgs.userPrompt).toContain("10-15 字");
     expect(copywritingArgs.userPrompt).toContain("金字塔标签组合法");
+    expect(copywritingArgs.userPrompt).toContain("志愿者在避风角落放置纸箱猫窝");
+    expect(copywritingArgs.userPrompt).toContain("不得在正文中输出图片编号");
     expect(copywritingArgs.userPrompt).not.toContain("微信公众号图文创作技能");
   });
 });
