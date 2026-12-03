@@ -4,7 +4,6 @@ import type { ComponentType } from "react";
 import dynamic from "next/dynamic";
 import {
   Building2,
-  CalendarDays,
   FileBarChart2,
   History,
   Image as ImageIcon,
@@ -23,8 +22,6 @@ import { createRoutePreloader, normalizeRoutePathname } from "@/lib/route-preloa
 const ROUTE_CHUNK_LOADERS = {
   [DEFAULT_WORKSPACE_PATH]: () =>
     import("@/components/overview/OverviewWorkspace").then((mod) => mod.OverviewWorkspace),
-  "/activity": () =>
-    import("@/components/activity/ActivityWorkspace").then((mod) => mod.ActivityWorkspace),
   "/analytics": () =>
     import("@/components/analytics/AnalyticsWorkspace").then((mod) => mod.AnalyticsWorkspace),
   "/reports": () =>
@@ -54,10 +51,6 @@ const ROUTE_CHUNK_LOADERS = {
 } as const;
 
 const OverviewWorkspace = dynamic(ROUTE_CHUNK_LOADERS[DEFAULT_WORKSPACE_PATH], {
-  loading: WorkspaceViewFallback,
-});
-
-const ActivityWorkspace = dynamic(ROUTE_CHUNK_LOADERS["/activity"], {
   loading: WorkspaceViewFallback,
 });
 
@@ -126,13 +119,6 @@ export const WORKSPACE_ROUTES: readonly WorkspaceRouteConfig[] = [
     icon: LayoutDashboard,
     component: OverviewWorkspace,
     matchExact: true,
-  },
-  {
-    href: "/activity",
-    label: "发布活跃度",
-    group: "总览",
-    icon: CalendarDays,
-    component: ActivityWorkspace,
   },
   {
     href: "/analytics",
