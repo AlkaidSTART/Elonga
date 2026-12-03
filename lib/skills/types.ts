@@ -101,6 +101,7 @@ export interface CharityCopywritingInput {
   targetAudience?: string;
   activityContext?: ActivityContextPayload;
   trendInsights?: DouyinTrendInsights;
+  imageCaptions?: string[];
   platformWritingGuidance?: PlatformWritingGuidance;
   modelConfig?: ModelConfigPayload;
 }

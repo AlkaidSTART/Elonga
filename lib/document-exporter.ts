@@ -1,4 +1,5 @@
 import type { Paragraph } from "docx";
+import { sanitizeManuscriptText, sanitizeManuscriptTitle } from "@/lib/manuscript";
 import type { PlatformId } from "@/lib/platforms";
 import type { DouyinTrendInsights } from "@/lib/skills/types";
 import { sanitizeImageSrc } from "@/lib/url-safety";
@@ -29,15 +30,62 @@ export interface AssembledDocument {
 export type DocumentBlock =
   { type: "paragraph"; text: string } | { type: "image"; image: DocumentImageItem };
 
+function splitManuscriptParagraphs(body: string): string[] {
+  return sanitizeManuscriptText(body)
+    .split(/\n{2,}|\n/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+}
+
+function isLikelyManuscriptHeading(text: string): boolean {
+  const value = text.trim();
+  if (!value || value.length > 42) return false;
+  if (/^#{1,6}\s+/u.test(value)) return true;
+  if (/^(?:0?\d{1,2}|[一二三四五六七八九十]{1,3})[、.．\s]/u.test(value)) {
+    return !/[。！？；]/u.test(value);
+  }
+  return false;
+}
+
+function extractMatchingTokens(text: string): Set<string> {
+  const normalized = text.toLowerCase().replace(/\s+/g, " ");
+  const tokens = new Set<string>();
+
+  for (const word of normalized.match(/[a-z0-9]{2,}/gu) ?? []) {
+    tokens.add(word);
+  }
+
+  for (const segment of normalized.match(/[\p{Script=Han}]{2,}/gu) ?? []) {
+    for (let index = 0; index < segment.length - 1; index += 1) {
+      tokens.add(segment.slice(index, index + 2));
+    }
+  }
+
+  return tokens;
+}
+
+function scoreImageForParagraph(image: DocumentImageItem, paragraph: string): number {
+  const caption = image.caption.trim();
+  if (caption && paragraph.includes(caption)) return 100;
+
+  const imageTokens = extractMatchingTokens(`${caption} ${image.name}`);
+  if (imageTokens.size === 0) return 0;
+
+  const paragraphTokens = extractMatchingTokens(paragraph);
+  let score = 0;
+  for (const token of imageTokens) {
+    if (paragraphTokens.has(token)) score += 1;
+  }
+  return score;
+}
+
 /**
- * Interleave body paragraphs and processed images into a balanced article flow.
+ * Interleave body paragraphs and processed images as one finished manuscript.
+ * Images are anchored by caption/name relevance and otherwise spread through
+ * substantive paragraphs, never directly under a section heading.
  */
 export function buildDocumentBlocks(doc: AssembledDocument): DocumentBlock[] {
-  const paragraphs = doc.body
-    .split(/\n{2,}|\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
+  const paragraphs = splitManuscriptParagraphs(doc.body);
   const images = doc.images;
   if (images.length === 0) {
     return paragraphs.map((text) => ({ type: "paragraph", text }));
@@ -46,24 +94,56 @@ export function buildDocumentBlocks(doc: AssembledDocument): DocumentBlock[] {
     return images.map((image) => ({ type: "image", image }));
   }
 
-  const blocks: DocumentBlock[] = [];
-  const step = Math.max(1, Math.floor(paragraphs.length / images.length));
-  let imgIdx = 0;
+  const substantiveIndices = paragraphs
+    .map((text, index) => ({ text, index }))
+    .filter(({ text }) => !isLikelyManuscriptHeading(text))
+    .map(({ index }) => index);
+  const anchorCandidates =
+    substantiveIndices.length > 0 ? substantiveIndices : paragraphs.map((_, index) => index);
 
-  paragraphs.forEach((text, idx) => {
-    blocks.push({ type: "paragraph", text });
-    const shouldInsertAfter =
-      imgIdx < images.length && ((idx + 1) % step === 0 || idx === paragraphs.length - 1);
-    if (shouldInsertAfter) {
-      blocks.push({ type: "image", image: images[imgIdx] });
-      imgIdx += 1;
+  const imagesByParagraph = new Map<number, DocumentImageItem[]>();
+  let previousAnchor = -1;
+
+  images.forEach((image, imageIndex) => {
+    const spreadIndex = Math.min(
+      anchorCandidates.length - 1,
+      Math.round((imageIndex * anchorCandidates.length) / images.length),
+    );
+    const fallbackParagraphIndex = anchorCandidates[spreadIndex];
+    let bestParagraphIndex = fallbackParagraphIndex;
+    let bestScore = -1;
+    let hasAllowedCandidate = false;
+
+    for (const paragraphIndex of anchorCandidates) {
+      if (paragraphIndex <= previousAnchor) continue;
+      hasAllowedCandidate = true;
+      const score = scoreImageForParagraph(image, paragraphs[paragraphIndex]);
+      const distance = Math.abs(paragraphIndex - fallbackParagraphIndex);
+      const bestDistance = Math.abs(bestParagraphIndex - fallbackParagraphIndex);
+
+      if (score > bestScore || (score === bestScore && distance < bestDistance)) {
+        bestParagraphIndex = paragraphIndex;
+        bestScore = score;
+      }
     }
+
+    if (!hasAllowedCandidate && previousAnchor >= 0) {
+      bestParagraphIndex = previousAnchor;
+    }
+
+    const grouped = imagesByParagraph.get(bestParagraphIndex) ?? [];
+    grouped.push(image);
+    imagesByParagraph.set(bestParagraphIndex, grouped);
+    previousAnchor = bestParagraphIndex;
   });
 
-  while (imgIdx < images.length) {
-    blocks.push({ type: "image", image: images[imgIdx] });
-    imgIdx += 1;
-  }
+  const blocks: DocumentBlock[] = [];
+  paragraphs.forEach((text, index) => {
+    blocks.push({ type: "paragraph", text });
+    for (const image of imagesByParagraph.get(index) ?? []) {
+      blocks.push({ type: "image", image });
+    }
+  });
 
   return blocks;
 }
@@ -94,13 +174,7 @@ export function exportDocumentAsMarkdown(doc: AssembledDocument) {
   const blocks = buildDocumentBlocks(doc);
   const lines: string[] = [];
 
-  lines.push(`# ${doc.title}`);
-  lines.push("");
-  lines.push(
-    `> 分发平台：${doc.platformName} | 创作主题：${doc.topic} | 生成时间：${new Date(
-      doc.createdAt,
-    ).toLocaleString("zh-CN")}`,
-  );
+  lines.push(`# ${sanitizeManuscriptTitle(doc.title)}`);
   lines.push("");
 
   for (const block of blocks) {
@@ -110,9 +184,6 @@ export function exportDocumentAsMarkdown(doc: AssembledDocument) {
     } else {
       const alt = block.image.caption || block.image.name || "配图";
       lines.push(`![${alt}](${block.image.dataUrl})`);
-      if (block.image.caption) {
-        lines.push(`*图注：${block.image.caption}*`);
-      }
       lines.push("");
     }
   }
@@ -181,21 +252,6 @@ export async function exportDocumentAsDocx(doc: AssembledDocument) {
     }),
   );
 
-  children.push(
-    new Paragraph({
-      spacing: { after: 280 },
-      children: [
-        new TextRun({
-          text: `分发平台：${doc.platformName}   |   创作主题：${doc.topic}   |   ${new Date(
-            doc.createdAt,
-          ).toLocaleDateString("zh-CN")}`,
-          color: "64748B",
-          size: 20,
-        }),
-      ],
-    }),
-  );
-
   for (const block of blocks) {
     if (block.type === "paragraph") {
       children.push(
@@ -237,36 +293,8 @@ export async function exportDocumentAsDocx(doc: AssembledDocument) {
             ],
           }),
         );
-
-        if (block.image.caption) {
-          children.push(
-            new Paragraph({
-              alignment: AlignmentType.CENTER,
-              spacing: { after: 220 },
-              children: [
-                new TextRun({
-                  text: block.image.caption,
-                  italics: true,
-                  color: "64748B",
-                  size: 20,
-                }),
-              ],
-            }),
-          );
-        }
       } catch {
-        children.push(
-          new Paragraph({
-            spacing: { after: 180 },
-            children: [
-              new TextRun({
-                text: `[图片: ${block.image.caption || block.image.name}]`,
-                color: "64748B",
-                size: 20,
-              }),
-            ],
-          }),
-        );
+        // Keep the manuscript clean if an image cannot be converted.
       }
     }
   }
@@ -324,12 +352,9 @@ export function exportDocumentAsPdf(doc: AssembledDocument) {
       if (!safeSrc) {
         return "";
       }
-      const caption = block.image.caption
-        ? `<figcaption>${escapeHtml(block.image.caption)}</figcaption>`
-        : "";
       return `<figure><img src="${escapeHtml(safeSrc)}" alt="${escapeHtml(
         block.image.caption || block.image.name,
-      )}" />${caption}</figure>`;
+      )}" /></figure>`;
     })
     .filter(Boolean)
     .join("\n");
@@ -357,20 +382,11 @@ export function exportDocumentAsPdf(doc: AssembledDocument) {
       padding: 0;
       font-size: 14px;
     }
-    .header {
-      border-bottom: 1px solid #e5e5e5;
-      padding-bottom: 14px;
-      margin-bottom: 20px;
-    }
     h1 {
       font-size: 22px;
       line-height: 1.35;
       margin: 0 0 8px 0;
       color: #0a0a0a;
-    }
-    .meta {
-      font-size: 12px;
-      color: #737373;
     }
     .paragraph {
       margin: 0 0 14px 0;
@@ -387,11 +403,6 @@ export function exportDocumentAsPdf(doc: AssembledDocument) {
       max-height: 420px;
       border-radius: 8px;
       object-fit: contain;
-    }
-    figcaption {
-      margin-top: 6px;
-      font-size: 12px;
-      color: #737373;
     }
     .tags {
       margin-top: 24px;
@@ -411,13 +422,10 @@ export function exportDocumentAsPdf(doc: AssembledDocument) {
   </style>
 </head>
 <body>
-  <div class="header">
-    <h1>${escapeHtml(doc.title)}</h1>
-    <div class="meta">分发平台：${escapeHtml(doc.platformName)} · 主题：${escapeHtml(
-      doc.topic,
-    )} · ${new Date(doc.createdAt).toLocaleString("zh-CN")}</div>
-  </div>
-  ${bodyHtml}
+  <article>
+    <h1>${escapeHtml(sanitizeManuscriptTitle(doc.title))}</h1>
+    ${bodyHtml}
+  </article>
   ${tagsHtml}
 </body>
 </html>`;

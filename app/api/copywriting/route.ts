@@ -14,6 +14,7 @@ interface RequestPayload {
   targetAudience?: string;
   activityContext?: ActivityContextPayload;
   trendInsights?: DouyinTrendInsights;
+  imageCaptions?: string[];
   modelConfig?: ModelConfigPayload;
 }
 
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
       targetAudience,
       activityContext,
       trendInsights,
+      imageCaptions,
       modelConfig,
     } = body;
 
@@ -47,6 +49,7 @@ export async function POST(req: Request) {
       targetAudience,
       activityContext,
       trendInsights,
+      imageCaptions,
       modelConfig,
     });
 

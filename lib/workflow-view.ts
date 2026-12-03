@@ -1,3 +1,4 @@
+import { sanitizeManuscriptText, sanitizeManuscriptTitle } from "./manuscript";
 import {
   CONTENT_TYPES,
   PLATFORMS,
@@ -103,9 +104,9 @@ export function buildPublishableBody(params: {
   body: string;
   cta?: string | null;
 }): string {
-  const cleanBody = params.body.trim();
-  const cleanHook = params.hook?.trim() ?? "";
-  const cleanCta = params.cta?.trim() ?? "";
+  const cleanBody = sanitizeManuscriptText(params.body);
+  const cleanHook = sanitizeManuscriptText(params.hook ?? "");
+  const cleanCta = sanitizeManuscriptText(params.cta ?? "");
 
   const segments: string[] = [];
 
@@ -133,7 +134,7 @@ export function buildPublishableFullText(params: {
   cta?: string | null;
   tags?: string[];
 }): string {
-  const cleanTitle = params.title.trim();
+  const cleanTitle = sanitizeManuscriptTitle(params.title);
   const publishableBody = buildPublishableBody({
     hook: params.hook,
     body: params.body,

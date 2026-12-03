@@ -37,6 +37,7 @@ import { isAllowedRasterImageType } from "@/lib/url-safety";
 import type { DouyinTrendInsights } from "@/lib/skills/types";
 import { getPlatformWritingSkill } from "@/lib/skills/platform-writing-skills";
 import { encodeCanvasToWebpDataUrl } from "@/lib/image-encoding";
+import { sanitizeManuscriptTitle } from "@/lib/manuscript";
 import {
   buildPublishableBody,
   buildPublishableFullText,
@@ -265,7 +266,7 @@ function buildDocFromResult(
     cta: result.cta,
   });
   return {
-    title: result.titles[0] || result.topic,
+    title: sanitizeManuscriptTitle(result.titles[0] || result.topic),
     platform: result.platform,
     platformName: platformMeta.name,
     topic: result.topic,
@@ -595,13 +596,6 @@ export function ContentWorkflowWorkspace() {
       }
 
       setStage("writing-copy");
-      const imageContextNote =
-        processedImages.length > 0
-          ? `（本文配有 ${processedImages.length} 张实拍/风格化图片：${processedImages
-              .map((img) => img.caption || img.name)
-              .join("、")}，请合理分段以便图文混排）`
-          : "";
-
       const activityContext = buildActivityContextPayload(orgProfile, selectedActivity);
 
       const copyRes = await fetch("/api/copywriting", {
@@ -612,11 +606,14 @@ export function ContentWorkflowWorkspace() {
           contentType,
           tone,
           wordCount,
-          topic: `${effectiveTopic}${imageContextNote}`,
+          topic: effectiveTopic,
           keywords: effectiveKeywords,
           targetAudience,
           activityContext,
           trendInsights,
+          imageCaptions: processedImages
+            .map((image) => image.caption.trim() || image.name.trim())
+            .filter(Boolean),
           modelConfig: requestModelConfig,
         }),
       });
@@ -935,7 +932,7 @@ export function ContentWorkflowWorkspace() {
                         type="text"
                         value={item.caption}
                         onChange={(e) => updateImageItem(item.id, { caption: e.target.value })}
-                        placeholder="图注..."
+                        placeholder="图片说明（用于自动排版）"
                         className="w-full truncate bg-transparent text-xs font-medium text-[#181816] outline-none"
                       />
                       <div className="flex flex-wrap items-center gap-1">
@@ -1559,18 +1556,7 @@ export function ContentWorkflowWorkspace() {
                       </div>
                     ) : (
                       <article className="space-y-6">
-                        <header className="space-y-3 border-b border-[#E2DDD3] pb-5">
-                          <div className="flex items-center gap-2.5 text-[11px] text-[#8C857B]">
-                            <span className="rounded bg-[#181816] px-2 py-0.5 font-medium text-[#FCFBF8]">
-                              {assembledDoc.platformName}
-                            </span>
-                            <span className="font-mono tabular-nums">
-                              {assembledDoc.body.length} 字
-                            </span>
-                            <span className="font-mono tabular-nums">
-                              {new Date(assembledDoc.createdAt).toLocaleString("zh-CN")}
-                            </span>
-                          </div>
+                        <header className="border-b border-[#E2DDD3] pb-5">
                           <h2 className="font-editorial text-2xl font-semibold leading-snug text-[#181816]">
                             {assembledDoc.title}
                           </h2>
@@ -1593,13 +1579,8 @@ export function ContentWorkflowWorkspace() {
                                   alt={block.image.caption || block.image.name}
                                   loading="lazy"
                                   decoding="async"
-                                  className="mx-auto max-h-96 rounded border border-[#E2DDD3] object-contain"
+                                  className="mx-auto max-h-[30rem] w-full object-contain"
                                 />
-                                {block.image.caption && (
-                                  <figcaption className="mt-2 text-center text-xs text-[#8C857B]">
-                                    {block.image.caption}
-                                  </figcaption>
-                                )}
                               </figure>
                             ),
                           )}

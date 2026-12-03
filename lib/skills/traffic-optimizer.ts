@@ -21,9 +21,7 @@ export const trafficOptimizerSkill: SkillDefinition<TrafficOptimizerInput, Copyw
     const cleanedTitles = draft.titles.map(cleanText).filter(Boolean);
     const cleanedHook = cleanText(draft.hook);
     const cleanedBody = cleanText(draft.body);
-    const cleanedCta =
-      cleanText(draft.cta) ||
-      "如果你也愿意支持这次公益行动，欢迎点赞或转发给身边朋友，让更多人看见。";
+    const cleanedCta = cleanText(draft.cta);
 
     const trendTags = (trendInsights?.hotKeywords ?? [])
       .map((t) => cleanText(t).replace(/^#+/, ""))

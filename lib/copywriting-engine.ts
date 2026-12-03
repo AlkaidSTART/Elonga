@@ -21,6 +21,7 @@ export interface CopywritingRequest {
   targetAudience?: string;
   activityContext?: ActivityContextPayload;
   trendInsights?: DouyinTrendInsights;
+  imageCaptions?: string[];
   platformWritingGuidance?: PlatformWritingGuidance;
 }
 
@@ -39,17 +40,8 @@ export function generateLocalCopywriting(req: CopywritingRequest): CopywritingRe
   const tone: ToneId = req.tone ?? "warm";
   const topic = req.topic.trim() || "社区公益微光行动";
   const kwList = parseKeywords(req.keywords);
-  const audience = req.targetAudience?.trim() || "关注公益、愿意顺手传递善意的普通人";
-
   const titles = buildCharityTitles(req.platform, topic, req.contentType, req.trendInsights);
-  const hook = buildCharityHook(req.platform, topic, req.trendInsights);
-  const baseBody = buildCharityBody(req, topic, audience, kwList, scenarioLabel);
-  const activityBrief = buildActivityArchiveBlock(req.activityContext);
-  const body = activityBrief ? `${activityBrief}\n\n${baseBody}` : baseBody;
-  const cta = req.activityContext?.orgSignOff
-    ? `${buildCharityCta(req.platform, topic)}\n${req.activityContext.orgSignOff}`
-    : buildCharityCta(req.platform, topic);
-  const tags = buildCharityTags(req.platform, topic, kwList, scenarioLabel, req.trendInsights);
+  const body = buildCharityBody(req, topic, kwList);
 
   const platformSkill = getPlatformWritingSkill(req.platform);
   const tips = req.platformWritingGuidance?.quickHighlights?.length
@@ -65,10 +57,10 @@ export function generateLocalCopywriting(req: CopywritingRequest): CopywritingRe
     tone,
     topic,
     titles,
-    hook,
+    hook: "",
     body,
-    tags,
-    cta,
+    tags: buildCharityTags(req.platform, topic, kwList, scenarioLabel, req.trendInsights),
+    cta: "",
     tips,
     mode: "local",
     createdAt: new Date().toISOString(),
@@ -78,23 +70,46 @@ export function generateLocalCopywriting(req: CopywritingRequest): CopywritingRe
   };
 }
 
-function buildActivityArchiveBlock(ctx?: ActivityContextPayload): string {
-  if (!ctx?.activityTitle) return "";
-  const parts: string[] = [];
-  if (ctx.activityDate || ctx.activityLocation) {
-    parts.push(
-      `${ctx.activityDate ? `${ctx.activityDate}，` : ""}${ctx.orgName || "我们"}在${ctx.activityLocation || "项目一线"}开展了「${ctx.activityTitle}」。`,
+function ensureSentenceEnd(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  return /[。！？!?]$/u.test(trimmed) ? trimmed : `${trimmed}。`;
+}
+
+function buildActivityOpening(ctx: CopywritingRequest["activityContext"], topic: string): string {
+  if (!ctx?.activityTitle) {
+    return [
+      `关于「${topic}」，我们想先从一件容易被忽略的小事说起。`,
+      "它可能没有宏大的场面，却和每一个生活在其中的人有关。",
+      "当我们真正走近去看，会发现公益并不只是遥远的口号，而是一次次具体、耐心、能够被看见的行动。",
+    ].join("\n\n");
+  }
+
+  const orgName = ctx.orgName?.trim() || "我们";
+  const location = ctx.activityLocation?.trim() || "项目现场";
+  const datePrefix = ctx.activityDate?.trim() ? `${ctx.activityDate.trim()}，` : "";
+  const paragraphs = [`${datePrefix}${orgName}在${location}开展了「${ctx.activityTitle}」。`];
+
+  if (ctx.highlights?.trim()) {
+    paragraphs.push(ensureSentenceEnd(ctx.highlights));
+  } else {
+    paragraphs.push(
+      "从筹备到落地，参与者把注意力放在最具体的需要上：确认每一个细节，也认真回应每一份托付。",
     );
   }
-  if (ctx.participantCount || ctx.fundOrGoods) {
-    parts.push(
-      `本次行动${ctx.participantCount ? `共有${ctx.participantCount}` : ""}${ctx.participantCount && ctx.fundOrGoods ? "，" : ""}${ctx.fundOrGoods ? `实际落实：${ctx.fundOrGoods}` : ""}。`,
-    );
+
+  const facts: string[] = [];
+  if (ctx.participantCount?.trim()) {
+    facts.push(`参与人数为${ctx.participantCount.trim()}`);
   }
-  if (ctx.highlights) {
-    parts.push(`现场记录：${ctx.highlights}`);
+  if (ctx.fundOrGoods?.trim()) {
+    facts.push(`落实的善款或物资为${ctx.fundOrGoods.trim()}`);
   }
-  return parts.join("\n");
+  if (facts.length > 0) {
+    paragraphs.push(`这次行动中，${facts.join("，")}。`);
+  }
+
+  return paragraphs.join("\n\n");
 }
 
 function buildCharityTitles(
@@ -103,15 +118,13 @@ function buildCharityTitles(
   contentType: ContentTypeId,
   trendInsights?: DouyinTrendInsights,
 ): string[] {
-  const sampleTitle = trendInsights?.samples?.[0]?.title;
+  const sampleTitle = trendInsights?.samples?.[0]?.title?.trim();
 
   if (platform === "douyin") {
     return [
-      sampleTitle
-        ? `参考爆款切入：${sampleTitle}`
-        : `关于「${topic}」，现场传回来的这一幕让所有人破防了`,
+      sampleTitle || `关于「${topic}」，现场传回来的这一幕让人心里一暖`,
       `别小看这一次顺手转发，它真的在帮「${topic}」带来改变`,
-      `很多人问我们做「${topic}」图什么，看完这几十秒你就懂了`,
+      `很多人问我们为什么坚持做「${topic}」，答案就在现场`,
     ];
   }
   if (platform === "toutiao") {
@@ -139,111 +152,104 @@ function buildCharityTitles(
   ];
 }
 
-function buildCharityHook(
-  platform: PlatformId,
-  topic: string,
-  trendInsights?: DouyinTrendInsights,
-): string {
-  const sampleHook = trendInsights?.samples?.[0]?.hook;
-
-  if (platform === "douyin") {
-    if (sampleHook) {
-      return `${sampleHook} 今天想跟大家聊聊「${topic}」，花 30 秒看完，也许你的一个关注或转发就能帮到现场。`;
-    }
-    return `很多人以为做公益门槛很高，其实关于「${topic}」，真正改变现状的往往只是普通人顺手的一点微光。停下来看这 30 秒，带你看最真实的现场。`;
-  }
-  if (platform === "toutiao") {
-    return `最近「${topic}」牵动了不少热心网友的心。在一线开展工作时，我们发现大家最关心的不仅是故事本身，更是“真实需求在哪里、善意如何落地”。下面把最新情况如实分享给大家。`;
-  }
-  if (platform === "xiaohongshu") {
-    return `一直想把「${topic}」的真实日常整理出来分享给大家。很多人以为参与公益门槛很高，其实走进现场后会发现，普通人顺手做的一件小事就已经很有力量。`;
-  }
-  return `在推进「${topic}」的过程中，我们越来越确信一件事：公益从来不是少数人做很多，而是大多数人顺手做一点点。今天这篇文章，想把现场最真实的故事与行动方式分享给你。`;
-}
-
-function buildCharityBody(
-  req: CopywritingRequest,
-  topic: string,
-  audience: string,
-  kwList: string[],
-  scenarioLabel: string,
-): string {
-  const kwNote = kwList.length > 0 ? `（本次重点关注：${kwList.join("、")}）` : "";
+function buildCharityBody(req: CopywritingRequest, topic: string, kwList: string[]): string {
+  const opening = buildActivityOpening(req.activityContext, topic);
+  const focus = kwList.length > 0 ? `这次我们关注的重点，是${kwList.slice(0, 2).join("与")}。` : "";
+  const missionText = req.activityContext?.orgMission?.trim();
+  const mission = missionText
+    ? /^(聚焦|关注|致力于|以)/u.test(missionText)
+      ? `我们始终${ensureSentenceEnd(missionText)}`
+      : `我们的使命，是${ensureSentenceEnd(missionText)}`
+    : "我们始终相信，真正有力量的公益，不是替别人做决定，而是让更多具体的人被看见、被理解，并拥有参与改变的机会。";
+  const cta = buildCharityCta(req.platform, topic);
+  const signOff = req.activityContext?.orgSignOff?.trim();
 
   if (req.platform === "douyin") {
-    const base = [
-      `第一，把真实需求摆在台面上。`,
-      `在「${topic}」的日常推进里${kwNote}，我们发现大家最怕看到空喊口号。真正需要被看见的，是一线正在发生的具体困难，以及哪怕很小的一步能带来什么改变。`,
-      ``,
-      `第二，降低每一个普通人的参与门槛。`,
-      `面对${audience}，不需要一上来就做惊天动地的大事。一次科普转发、一条友善留言、或者一次力所能及的志愿参与，都是在帮这件事被更多人看见。`,
-      ``,
-      `第三，把每一次进展都透明地反馈出来。`,
-      `善意需要回响。后续我们也会持续更新「${topic}」的实际落地情况，让每一份关注都有迹可循、有处可依。`,
+    const sections = [
+      opening,
+      focus,
+      "第一，先把真实需求看清楚。",
+      `「${topic}」不是一个抽象的话题。它落在每一次走访、每一次沟通、每一个具体而微小的需要里。只有先走近，才知道什么该做、什么不该做，也才能让善意真正抵达。`,
+      "第二，把参与门槛降下来。",
+      "公益不是少数人的全力以赴，也可以是普通人的顺手而为。一次认真阅读、一次准确转发、一次力所能及的参与，都可能让需要被看见的事情多一个被看见的机会。",
+      "第三，让每一份善意都有回音。",
+      "行动之后，最重要的是持续反馈：做了什么、改变了什么、还有哪些问题需要继续解决。透明不是一句口号，而是把过程讲清楚，把结果交代明白。",
     ];
     if (req.wordCount === "long") {
-      base.push(
-        ``,
-        `第四，让善意成为可延续的日常。`,
-        `推流不是为了博眼球，而是为了让真正需要帮助的人和资源尽快相遇。如果你也认同「${topic}」的意义，欢迎一起把这份温暖接力下去。`,
+      sections.push(
+        "第四，把一次行动变成可持续的日常。",
+        `公益的价值，不只在于某个瞬间的热烈，更在于行动结束之后，关注仍然留在原地。对「${topic}」而言，真正长久的改变，往往来自一次次看似普通却不中断的坚持。`,
       );
     }
-    return base.join("\n");
+    sections.push(mission, cta);
+    if (signOff) sections.push(signOff);
+    return sections.filter(Boolean).join("\n\n");
   }
 
   if (req.platform === "toutiao") {
     const sections = [
-      `一、一线观察：为什么「${topic}」值得被更多人看见？`,
-      `对于${audience}而言，很多公益议题平时离日常生活似乎很远，但走进现场就会发现，其实只需要一点点关注与资源倾斜${kwNote}，就能实实在在改善很多人的处境。`,
-      ``,
-      `二、我们正在做的三件实事（${scenarioLabel}）`,
-      `1. 精准摸排真实需求：深入一线核实情况，确保每一份帮助都用在最紧迫的地方。`,
-      `2. 凝聚社会微小力量：通过通俗易懂的传播，让更多普通人了解并参与进来。`,
-      `3. 坚持透明公开反馈：定期同步项目进展与落地成果，不辜负每一份信任。`,
+      opening,
+      focus,
+      "一、为什么这件小事值得被认真对待",
+      `「${topic}」背后连接着具体的人与具体的生活。很多公共议题之所以容易被忽略，并不是因为它不重要，而是因为它离我们的日常太近，近到我们常常以为它自然会变好。${mission}`,
+      "二、把公益落到可以执行的细节里",
+      "一次可靠行动，离不开三件事：先核实真实需求，再把资源用在最需要的地方，最后把过程和结果如实告诉大家。这样的顺序看似朴素，却能避免善意被浪费，也能让参与者知道自己的一份支持去了哪里。",
+      "三、普通人可以从哪里开始",
+      "参与并不总是意味着做出很大的承诺。了解议题、转发可靠信息、尊重受助者的隐私与选择、在力所能及时加入一次志愿服务，都是真实有效的参与。公益需要热情，也需要耐心与边界感。",
     ];
-    if (req.wordCount !== "short") {
+    if (req.wordCount === "long") {
       sections.push(
-        ``,
-        `三、普通人可以如何轻松参与？`,
-        `即使暂时无法亲临现场，动动手指点赞、转发让信息进入更大的推荐流量池，本身就是非常重要的一次公益助力。`,
+        "四、改变发生在一次次不中断的行动里",
+        `比一次热闹更重要的，是行动能否继续。围绕「${topic}」，我们需要的不只是一次关注，而是持续了解、持续反馈、持续改进。每一份普通的坚持，都会让下一次行动更有把握。`,
       );
     }
-    return sections.join("\n");
+    sections.push(cta);
+    if (signOff) sections.push(signOff);
+    return sections.filter(Boolean).join("\n\n");
   }
 
   if (req.platform === "xiaohongshu") {
-    return [
-      `最近一直在跟进「${topic}」${kwNote}，整理了几个最真实的一线观察，分享给同样关心这件事的你：`,
-      ``,
-      `1. 真实需求往往藏在细节里`,
-      `面向${audience}做公益记录，我们尽量不喊口号，而是把现场最具体的情况和变化拍下来、写清楚，让每一份善意都能落到实处。`,
-      ``,
-      `2. 普通人的参与方式其实很轻量`,
-      `不一定非要亲临现场，一次科普转发、一条友善留言，或者收藏这篇笔记分享给身边的朋友，都是在帮「${topic}」被更多人看见。`,
-      ``,
-      `3. 持续更新透明进展`,
-      `后续有新的落地反馈，我也会第一时间在这里整理成合集同步给大家，不辜负每一份信任。`,
-    ].join("\n");
+    const sections = [
+      opening,
+      focus,
+      "1. 真实的需求，往往藏在很小的细节里",
+      `谈到「${topic}」，我们最想记录的不是漂亮的数字，而是那些具体的瞬间：有人停下来问一句“还需要什么”，有人把一件小事认真做完，也有人在自己能力范围内，悄悄把善意递了出去。`,
+      "2. 参与公益，不一定要从宏大的事情开始",
+      "了解议题、转发一条可靠的信息、尊重当事人的隐私、在力所能及时加入一次行动，都是普通人可以做到的事。公益不是被放在远处仰望的词，它更像一种日常选择。",
+      "3. 让每一次行动都有清楚的回应",
+      "我们愿意把做过的事讲清楚，也愿意把还没有做好的地方说明白。因为信任不是靠口号建立的，而是靠一次次真实、可核对的行动慢慢积累。",
+    ];
+    if (req.wordCount === "long") {
+      sections.push(
+        "4. 把关注留得久一点",
+        `对「${topic}」来说，最珍贵的不是一时热度，而是热度过去之后仍有人愿意继续关心。微小的行动重复发生，才会慢慢变成生活里真正的改变。`,
+      );
+    }
+    sections.push(mission, cta);
+    if (signOff) sections.push(signOff);
+    return sections.filter(Boolean).join("\n\n");
   }
 
-  const paragraphs = [
-    `01  为什么我们想把「${topic}」讲给更多人听`,
-    `很多时候，公益传播的难点不在于缺少感人的故事，而在于如何让${audience}真正理解这件事与我们的关联${kwNote}。`,
-    ``,
-    `真正的公益，从来不是居高临下的苦情渲染，而是人与人之间平等、有尊严的互相照亮。`,
-    ``,
-    `02  在「${topic}」中，每一份微光都在算数`,
-    `无论是志愿者的奔走、专业力量的支持，还是屏幕前你的一次阅读与转发，都在共同推动改变的发生。把复杂的问题拆解成普通人能看懂、能参与的日常小事，正是我们坚持记录与发声的原因。`,
+  const sections = [
+    opening,
+    focus,
+    `01  为什么我们想认真讲讲「${topic}」`,
+    "很多时候，公益传播最难的并不是讲一个动人的故事，而是让人理解这件事与自己的生活究竟有什么关系。真正值得被看见的，是需求背后的处境，是行动带来的微小变化，也是每一个普通人可以参与的位置。",
+    mission,
+    "02  把一件正确的事，耐心做完",
+    "善意需要热情，也需要方法。先了解真实需求，再确认资源与行动边界，之后持续反馈结果，这样的公益才不会停留在短暂的感动里。它可能不轰烈，却能让每一次托付都有去处，让每一份信任都有回应。",
+    "03  我们可以一起做什么",
+    "了解议题、分享可靠信息、尊重受助者的隐私与选择、在力所能及时参与一次志愿服务，都是可执行的支持。公益不是替别人生活，而是与更多人一起，把改善发生的机会一点点扩大。",
   ];
-
-  if (req.wordCount !== "short") {
-    paragraphs.push(
-      ``,
-      `03  期待与你同行`,
-      `一个人的力量有限，但当越来越多关注「${topic}」的人聚在一起，微光就能汇聚成实实在在的温暖。感谢你看到这里，也欢迎把这份关注传递给身边更多朋友。`,
+  if (req.wordCount === "long") {
+    sections.push(
+      "04  让改变留在行动之后",
+      `一次行动会结束，但关注不应该结束。围绕「${topic}」，我们还会继续记录真实进展，也会继续听见新的需要。改变往往不是某一个瞬间完成的，而是由许多不声张的坚持共同写下的。`,
     );
   }
-  return paragraphs.join("\n");
+  sections.push(cta);
+  if (signOff) sections.push(signOff);
+  return sections.filter(Boolean).join("\n\n");
 }
 
 function buildCharityCta(platform: PlatformId, topic: string): string {
