@@ -52,6 +52,31 @@ export interface WebsiteHeroMedia {
   blurDataURL: string;
 }
 
+export interface CommunityPhoto {
+  id: string;
+  src: string;
+  alt: string;
+  caption: string;
+  dateLabel: string;
+  width: number;
+  height: number;
+  orientation: "landscape" | "portrait";
+}
+
+export interface ProjectMetric {
+  value: string;
+  label: string;
+  detail: string;
+  monospace?: boolean;
+}
+
+export interface ProjectService {
+  index: string;
+  title: string;
+  target: string;
+  description: string;
+}
+
 export const WEBSITE_HERO_MEDIA: WebsiteHeroMedia = {
   src: "/images/chenxi-canteen-hero.webp",
   alt: "晨光洒满社区老年幸福食堂：身着暖橙色马甲的志愿者俯身与微笑的长者亲切交流，餐桌上摆着热腾腾的饭菜",
@@ -148,6 +173,172 @@ export const ELDERLY_CANTEEN_STORY = {
     speaker: "武志国",
     role: "昆明市官渡区晨希公益服务中心 理事长",
   },
+} as const;
+
+export const WARM_SUNLIGHT_PROJECT = {
+  name: "彩云拾光·暖阳社区",
+  subtitle: "云南省社区困难老年人关爱服务项目",
+  statusLabel: "2027 一期计划",
+  period: "2027年1月 — 2027年12月",
+  serviceArea: "云南 · 昆明 · 10个社区",
+  publicFundraiser: "昆明市慈善总会",
+  executor: CHENXI_ORG.fullName,
+  lead: "以10个社区“暖阳驿站”为固定载体，把探访陪伴、健康支持、老年教育、节庆活动送到老人家门口，为300名老人建立“一户一档”，其中100名重点对象获得持续跟进。",
+  foundation:
+    "2026年7月，中心获得中国社会福利基金会“时光花园美好社区”项目20万元执行款，在昆明完成站点对接、活动组织、志愿者动员与财务凭证归集的完整流程。暖阳社区项目在此基础上，从活动型服务走向“固定站点＋个案跟进”。",
+  fundraisingGoal: "1,600,000 元",
+  directServiceShare: "90.50%",
+  managementFeeShare: "9.50%",
+} as const;
+
+export const PROJECT_METRICS: ProjectMetric[] = [
+  {
+    value: "10 个",
+    label: "暖阳驿站",
+    detail: "主城老旧小区4个 · 城郊结合部3个 · 县城3个",
+    monospace: true,
+  },
+  {
+    value: "300 份",
+    label: "一户一档",
+    detail: "其中100名困难老人获得持续跟进",
+    monospace: true,
+  },
+  {
+    value: "600 人",
+    label: "银龄互助志愿队",
+    detail: "年度志愿服务不少于1,500人次",
+    monospace: true,
+  },
+  {
+    value: WARM_SUNLIGHT_PROJECT.fundraisingGoal,
+    label: "一期筹款目标",
+    detail: "直接服务支出占90.50%",
+    monospace: true,
+  },
+];
+
+export const PROJECT_SERVICES: ProjectService[] = [
+  {
+    index: "01",
+    title: "暖阳敲门",
+    target: "400 人次探访陪伴",
+    description:
+      "每个社区10名重点对象、每人每年不少于4次入户探访，固定结对，先敲门、再建立长久信任。",
+  },
+  {
+    index: "02",
+    title: "暖阳康护",
+    target: "40 场 / 2,000+ 人次",
+    description:
+      "联合社区卫生服务中心开展血压血糖、眼底、骨密度、认知筛查与用药指导，异常情况及时转介。",
+  },
+  {
+    index: "03",
+    title: "暖阳学堂",
+    target: "120 场 / 3,600+ 人次",
+    description:
+      "围绕数字素养、健康养生、文化艺术与安全防护开课，让长者在家门口学得会、用得上的新技能。",
+  },
+  {
+    index: "04",
+    title: "暖阳节庆",
+    target: "40 场 / 2,000+ 人次",
+    description: "在春节、端午、中秋、重阳组织社区节庆与敬老礼，为独居老人留出值得期待的日子。",
+  },
+];
+
+export const COMMUNITY_PHOTOS: CommunityPhoto[] = [
+  {
+    id: "community-support",
+    src: "/images/community-impact/2026-09-community-support.webp",
+    alt: "社区志愿者与工作人员在官渡区社会救助改革创新试点物资发放现场合影",
+    caption: "社会救助改革创新试点物资发放现场",
+    dateLabel: "2026.09.16",
+    width: 1280,
+    height: 960,
+    orientation: "landscape",
+  },
+  {
+    id: "mid-autumn-gathering",
+    src: "/images/community-impact/2026-09-mid-autumn-gathering.webp",
+    alt: "社区长者和志愿者围坐在活动室共同参加中秋主题活动",
+    caption: "社区长者围坐交流，共迎中秋",
+    dateLabel: "2026.09.16",
+    width: 1280,
+    height: 720,
+    orientation: "landscape",
+  },
+  {
+    id: "mid-autumn-celebration",
+    src: "/images/community-impact/2026-09-mid-autumn-celebration.webp",
+    alt: "长润社区中秋主题活动中，参与者手捧制作好的月饼合影",
+    caption: "长润社区中秋主题活动",
+    dateLabel: "2026.09.16",
+    width: 1280,
+    height: 720,
+    orientation: "landscape",
+  },
+  {
+    id: "community-visit",
+    src: "/images/community-impact/2026-09-community-visit.webp",
+    alt: "社区工作人员与长者在活动室内手持生活物资合影",
+    caption: "把生活物资送到社区长者手中",
+    dateLabel: "2026.09.16",
+    width: 1280,
+    height: 720,
+    orientation: "landscape",
+  },
+  {
+    id: "community-gifts",
+    src: "/images/community-impact/2026-09-community-gifts.webp",
+    alt: "志愿者与社区居民在社区党群服务中心前合影",
+    caption: "社区探访与物资发放",
+    dateLabel: "2026.09.16",
+    width: 1280,
+    height: 720,
+    orientation: "landscape",
+  },
+  {
+    id: "mid-autumn-gifts",
+    src: "/images/community-impact/2026-09-mid-autumn-gifts.webp",
+    alt: "社区长者和志愿者手拿中秋慰问物资在活动室合影",
+    caption: "中秋慰问物资发放现场",
+    dateLabel: "2026.09.16",
+    width: 1280,
+    height: 669,
+    orientation: "landscape",
+  },
+  {
+    id: "elder-home-visit",
+    src: "/images/community-impact/2026-09-elder-home-visit.webp",
+    alt: "志愿者带着生活物资入户探望社区长者",
+    caption: "入户探访，了解长者近况",
+    dateLabel: "2026.09.17",
+    width: 900,
+    height: 1600,
+    orientation: "portrait",
+  },
+  {
+    id: "home-care-visit",
+    src: "/images/community-impact/2026-09-home-care-visit.webp",
+    alt: "志愿者与社区长者在居民家中交流并送上慰问物资",
+    caption: "志愿者入户陪伴社区长者",
+    dateLabel: "2026.09.17",
+    width: 1280,
+    height: 720,
+    orientation: "landscape",
+  },
+];
+
+export const REGISTRATION_CERTIFICATE = {
+  src: "/images/community-impact/org-registration-certificate-horizontal.webp",
+  alt: "昆明市官渡区晨希公益服务中心民办非企业单位登记证书",
+  title: "民办非企业单位登记证书",
+  issuer: "昆明市官渡区民政局",
+  issuedDate: "2024年5月8日",
+  width: 1800,
+  height: 1300,
 } as const;
 
 export const SERVICE_DOMAINS: ServiceDomain[] = [
@@ -270,6 +461,7 @@ export const CONTACT_TOPICS: ContactTopic[] = [
 
 export const NAV_ITEMS = [
   { id: "story", label: "行动" },
+  { id: "impact", label: "足迹" },
   { id: "mission", label: "领域" },
   { id: "about", label: "档案" },
   { id: "contact", label: "联系" },

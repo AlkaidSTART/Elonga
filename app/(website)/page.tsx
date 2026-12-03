@@ -6,7 +6,7 @@ import { CHENXI_ORG, WEBSITE_HERO_MEDIA } from "@/lib/website-data";
 export const metadata: Metadata = {
   title: `${CHENXI_ORG.fullName} — 官方网站`,
   description:
-    "昆明市官渡区晨希公益服务中心官方网站，记录助力社区老年幸福食堂等公益行动，公开机构登记档案与联系方式。",
+    "昆明市官渡区晨希公益服务中心官方网站，记录社区助老、探访陪伴与中秋慰问等真实行动，公开彩云拾光·暖阳社区项目计划、机构登记档案与联系方式。",
 };
 
 export default function PublicWebsitePage() {
