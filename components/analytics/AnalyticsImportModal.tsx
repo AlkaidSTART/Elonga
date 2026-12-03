@@ -232,7 +232,7 @@ export function AnalyticsImportModal({
             </h2>
             <p className="mt-0.5 text-xs text-[#78716C]">
               通过 <code className="font-mono text-[#57534E]">/api/analytics-import</code>{" "}
-              解析抖音、今日头条、小红书或公众号 CSV/TSV 报表并同步至工作台
+              解析抖音、今日头条、小红书或公众号 CSV/TSV/XLSX 报表并同步至工作台
             </p>
           </div>
           <button
@@ -260,7 +260,7 @@ export function AnalyticsImportModal({
                   }`}
                 >
                   <FileSpreadsheet className="h-3.5 w-3.5" />
-                  <span>上传 CSV 文件</span>
+                  <span>上传 XLSX / CSV</span>
                 </button>
                 <button
                   type="button"
@@ -333,7 +333,7 @@ export function AnalyticsImportModal({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values"
+                accept=".csv,.tsv,.txt,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/tab-separated-values"
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -351,10 +351,11 @@ export function AnalyticsImportModal({
               <p className="mt-2.5 text-xs font-medium text-[#181816]">
                 {selectedFile
                   ? `已载入：${selectedFile.name}`
-                  : "点击选择或拖拽创作者后台导出的 CSV / TSV 文件"}
+                  : "点击选择或拖拽创作者后台导出的 XLSX / CSV / TSV 文件"}
               </p>
               <p className="mt-1 text-[11px] text-[#78716C]">
-                支持 UTF-8 与 GBK 编码，自动识别标题、播放/阅读量、点赞、评论、转发、发布时间与链接
+                支持抖音创作者中心 XLSX；CSV/TSV 支持 UTF-8 与 GBK
+                编码。自动识别标题、播放/阅读量、点赞、评论、转发、发布时间与链接
               </p>
             </div>
           ) : (

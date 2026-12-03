@@ -529,7 +529,7 @@ export function AnalyticsWorkspace() {
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-[#1B4D3E] hover:underline"
                   >
                     <FileSpreadsheet className="h-3.5 w-3.5" />
-                    <span>尚未同步作品数据？点此导入创作者后台 CSV 报表</span>
+                    <span>尚未同步作品数据？点此导入创作者后台 XLSX / CSV 报表</span>
                   </button>
                 </div>
               )}

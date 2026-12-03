@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   buildMetricsImportTemplateCsv,
+  findMetricsHeaderRowIndex,
   matchRowsToHistory,
   mergePublishArchiveRecord,
   parseDelimitedTable,
   parseMetricCount,
   parseMetricsCsv,
+  parseMetricsTable,
   parsePublishedDate,
 } from "@/lib/metrics-import";
 import type { CopywritingResult } from "@/lib/platforms";
@@ -67,6 +69,30 @@ describe("parseMetricCount & parsePublishedDate", () => {
 });
 
 describe("parseMetricsCsv", () => {
+  it("auto-detects the header when creator reports include title rows above the table", () => {
+    const csv = [
+      "抖音创作者中心作品数据",
+      "导出时间：2026-12-03",
+      "作品标题,发布时间,播放量,点赞数,评论数,分享数",
+      "暖冬图书角公益记录,2026-11-18 09:30,18600,1240,96,215",
+    ].join("\n");
+
+    const result = parseMetricsCsv(csv, "douyin");
+    expect(result.detectedColumns).toEqual([
+      "作品标题",
+      "发布时间",
+      "播放量",
+      "点赞数",
+      "评论数",
+      "分享数",
+    ]);
+    expect(result.rows[0]).toMatchObject({
+      title: "暖冬图书角公益记录",
+      platform: "douyin",
+      metrics: { views: 18600, likes: 1240, comments: 96, shares: 215 },
+    });
+  });
+
   it("parses multi-platform columns, sanitizes unsafe URLs, and falls back to default platform", () => {
     const csv = [
       "视频标题,发布平台,发布日期,播放量,点赞数,评论数,分享数,作品链接",
@@ -98,6 +124,36 @@ describe("parseMetricsCsv", () => {
     expect(parsed.warnings).toEqual([]);
     expect(parsed.rows[0].platform).toBe("douyin");
     expect(parsed.rows[1].platform).toBe("toutiao");
+  });
+});
+
+describe("findMetricsHeaderRowIndex & parseMetricsTable", () => {
+  it("finds a header row inside a sparse spreadsheet table", () => {
+    const table = [
+      ["抖音创作者中心作品数据", "", "", ""],
+      ["导出范围", "2026-11-01 至 2026-11-30", "", ""],
+      ["作品标题", "作品链接", "播放量", "点赞数"],
+      ["暖冬图书角公益记录", "https://www.douyin.com/video/123", "18600", "1240"],
+    ];
+
+    expect(findMetricsHeaderRowIndex(table)).toBe(2);
+    expect(parseMetricsTable(table, "douyin").rows[0]).toMatchObject({
+      rowIndex: 4,
+      title: "暖冬图书角公益记录",
+      metrics: { views: 18600, likes: 1240 },
+    });
+  });
+
+  it("skips aggregate summary rows instead of importing them as works", () => {
+    const table = [
+      ["作品标题", "播放量", "点赞数"],
+      ["暖冬图书角公益记录", "18600", "1240"],
+      ["合计", "18600", "1240"],
+    ];
+
+    const result = parseMetricsTable(table, "douyin");
+    expect(result.rows).toHaveLength(1);
+    expect(result.rows[0].title).toBe("暖冬图书角公益记录");
   });
 });
 

@@ -116,7 +116,7 @@ export function AnalyticsLedgerDrawer({
                 暂无已同步作品数据
               </p>
               <p className="mt-1.5 text-xs text-[#8C857B]">
-                点击右上角「导入报表」上传创作者后台 CSV 即可快速同步
+                点击右上角「导入报表」上传创作者后台 XLSX / CSV 即可快速同步
               </p>
             </div>
           ) : (
