@@ -1,4 +1,9 @@
-import type { CopywritingResult, PlatformId, PublishArchiveRecord, PublishMetrics } from "./platforms";
+import type {
+  CopywritingResult,
+  PlatformId,
+  PublishArchiveRecord,
+  PublishMetrics,
+} from "./platforms";
 import { sanitizeExternalUrl } from "./url-safety";
 
 export interface ParsedMetricsRow {
@@ -107,29 +112,9 @@ const HEADER_ALIASES: Record<CanonicalField, string[]> = {
     "plays",
     "reads",
   ],
-  likes: [
-    "点赞数",
-    "点赞量",
-    "点赞",
-    "获赞数",
-    "在看数",
-    "在看",
-    "推荐数",
-    "赞",
-    "likes",
-  ],
+  likes: ["点赞数", "点赞量", "点赞", "获赞数", "在看数", "在看", "推荐数", "赞", "likes"],
   comments: ["评论数", "评论量", "评论", "留言数", "留言", "comments"],
-  shares: [
-    "转发数",
-    "转发量",
-    "转发",
-    "分享数",
-    "分享量",
-    "分享",
-    "收藏数",
-    "收藏量",
-    "shares",
-  ],
+  shares: ["转发数", "转发量", "转发", "分享数", "分享量", "分享", "收藏数", "收藏量", "shares"],
   conversions: ["公益转化", "转化备注", "转化", "转化情况", "conversions"],
   notes: ["复盘备注", "备注", "说明", "notes", "remark"],
 };
@@ -168,7 +153,10 @@ export function decodeCsvBuffer(buffer: ArrayBuffer): string {
  * escaped quotes (""), embedded newlines, and auto-detecting comma vs tab.
  */
 export function parseDelimitedTable(rawText: string): string[][] {
-  const text = rawText.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const text = rawText
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n");
   if (!text.trim()) return [];
 
   const firstLine = text.split("\n", 1)[0] ?? "";
@@ -247,7 +235,8 @@ export function parseMetricCount(raw?: string): number | undefined {
   if (!Number.isFinite(base) || base < 0) return undefined;
 
   const unit = unitMatch[2]?.toLowerCase();
-  const multiplier = unit === "万" || unit === "w" ? 10000 : unit === "千" || unit === "k" ? 1000 : 1;
+  const multiplier =
+    unit === "万" || unit === "w" ? 10000 : unit === "千" || unit === "k" ? 1000 : 1;
   return Math.round(base * multiplier);
 }
 
@@ -326,10 +315,7 @@ function mapHeaders(headerRow: string[]): Partial<Record<CanonicalField, number>
     const normalized = normalizeHeaderCell(rawHeader);
     if (!normalized) return;
 
-    for (const [field, aliases] of Object.entries(HEADER_ALIASES) as [
-      CanonicalField,
-      string[],
-    ][]) {
+    for (const [field, aliases] of Object.entries(HEADER_ALIASES) as [CanonicalField, string[]][]) {
       if (mapping[field] !== undefined) continue;
       const exactMatch = aliases.some((alias) => normalizeHeaderCell(alias) === normalized);
       if (exactMatch) {
@@ -344,10 +330,7 @@ function mapHeaders(headerRow: string[]): Partial<Record<CanonicalField, number>
     const normalized = normalizeHeaderCell(rawHeader);
     if (!normalized) return;
 
-    for (const [field, aliases] of Object.entries(HEADER_ALIASES) as [
-      CanonicalField,
-      string[],
-    ][]) {
+    for (const [field, aliases] of Object.entries(HEADER_ALIASES) as [CanonicalField, string[]][]) {
       if (mapping[field] !== undefined) continue;
       const containsMatch = aliases.some((alias) => {
         const normalizedAlias = normalizeHeaderCell(alias);
@@ -363,14 +346,54 @@ function mapHeaders(headerRow: string[]): Partial<Record<CanonicalField, number>
   return mapping;
 }
 
+const MAX_HEADER_SCAN_ROWS = 20;
+const AGGREGATE_ROW_LABELS = /^(?:合计|总计|汇总|小计|全部作品|所有作品|数据汇总)$/u;
+
 /**
- * Parse creator portal CSV/TSV text into normalized metrics rows.
+ * Creator portals often place a report title or export metadata above the real
+ * header row. Find the first plausible table header within the top rows.
  */
-export function parseMetricsCsv(
-  rawText: string,
+export function findMetricsHeaderRowIndex(table: string[][]): number {
+  let bestIndex = -1;
+  let bestScore = 0;
+  const scanLimit = Math.min(table.length, MAX_HEADER_SCAN_ROWS);
+
+  for (let index = 0; index < scanLimit; index += 1) {
+    const mapping = mapHeaders(table[index] ?? []);
+    const hasIdentityColumn = mapping.title !== undefined || mapping.publishedUrl !== undefined;
+    const recognizedFields = Object.keys(mapping).length;
+    if (!hasIdentityColumn || recognizedFields < 2) continue;
+
+    const metricColumns = [mapping.views, mapping.likes, mapping.comments, mapping.shares].filter(
+      (column) => column !== undefined,
+    ).length;
+    const metadataColumns = [mapping.platform, mapping.publishedAt, mapping.notes].filter(
+      (column) => column !== undefined,
+    ).length;
+    const score = 10 + metricColumns * 2 + metadataColumns;
+
+    if (score > bestScore) {
+      bestIndex = index;
+      bestScore = score;
+    }
+  }
+
+  return bestIndex;
+}
+
+export interface ParseMetricsTableOptions {
+  headerRowIndex?: number;
+}
+
+/**
+ * Parse a two-dimensional table into normalized metrics rows. This shared
+ * entry point lets CSV/TSV and XLSX use the exact same validation and mapping.
+ */
+export function parseMetricsTable(
+  table: string[][],
   defaultPlatform: PlatformId,
+  options: ParseMetricsTableOptions = {},
 ): ParseMetricsCsvResult {
-  const table = parseDelimitedTable(rawText);
   if (table.length < 2) {
     return {
       rows: [],
@@ -379,7 +402,10 @@ export function parseMetricsCsv(
     };
   }
 
-  const headerRow = table[0];
+  const detectedHeaderIndex = findMetricsHeaderRowIndex(table);
+  const headerRowIndex =
+    options.headerRowIndex ?? (detectedHeaderIndex >= 0 ? detectedHeaderIndex : 0);
+  const headerRow = table[headerRowIndex] ?? [];
   const columnMap = mapHeaders(headerRow);
   const warnings: string[] = [];
 
@@ -403,7 +429,7 @@ export function parseMetricsCsv(
 
   const rows: ParsedMetricsRow[] = [];
 
-  for (let i = 1; i < table.length; i += 1) {
+  for (let i = headerRowIndex + 1; i < table.length; i += 1) {
     const cells = table[i];
     const readCell = (field: CanonicalField): string | undefined => {
       const idx = columnMap[field];
@@ -419,6 +445,7 @@ export function parseMetricsCsv(
     const rawTitle = readCell("title") ?? "";
     const title = rawTitle || safeUrl || "";
     if (!title) continue;
+    if (!safeUrl && AGGREGATE_ROW_LABELS.test(rawTitle.trim())) continue;
 
     const views = parseMetricCount(readCell("views"));
     const likes = parseMetricCount(readCell("likes"));
@@ -453,6 +480,16 @@ export function parseMetricsCsv(
     warnings,
     detectedColumns: headerRow,
   };
+}
+
+/**
+ * Parse creator portal CSV/TSV text into normalized metrics rows.
+ */
+export function parseMetricsCsv(
+  rawText: string,
+  defaultPlatform: PlatformId,
+): ParseMetricsCsvResult {
+  return parseMetricsTable(parseDelimitedTable(rawText), defaultPlatform);
 }
 
 function normalizeForMatch(text: string): string {
