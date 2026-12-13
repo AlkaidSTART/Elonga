@@ -161,6 +161,25 @@ const AUTO_CATEGORIES: {
   { id: "qrcode", label: "二维码", beta: true },
 ];
 
+function createVisionUploadDataUrl(img: HTMLImageElement, maxEdge = 1280): string {
+  const srcW = img.naturalWidth || img.width;
+  const srcH = img.naturalHeight || img.height;
+  if (!srcW || !srcH) return img.src;
+
+  const scale = Math.min(1, maxEdge / Math.max(srcW, srcH));
+  const targetW = Math.max(1, Math.round(srcW * scale));
+  const targetH = Math.max(1, Math.round(srcH * scale));
+
+  const tmp = document.createElement("canvas");
+  tmp.width = targetW;
+  tmp.height = targetH;
+  const ctx = tmp.getContext("2d");
+  if (!ctx) return img.src;
+
+  ctx.drawImage(img, 0, 0, targetW, targetH);
+  return tmp.toDataURL("image/jpeg", 0.82);
+}
+
 function getActionBounds(
   action: RedactionAction,
 ): { x: number; y: number; w: number; h: number } | null {
@@ -319,11 +338,12 @@ export function MosaicEditor() {
 
         if (originalImage) {
           try {
+            const payloadImage = createVisionUploadDataUrl(img);
             const res = await fetch("/api/auto-redact", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                imageBase64: originalImage,
+                imageBase64: payloadImage,
                 width: img.width,
                 height: img.height,
                 categories: cats,
@@ -980,13 +1000,15 @@ export function MosaicEditor() {
     setFaceMaskNotice(null);
     try {
       let regions: DetectedRegion[] | null = null;
+      let detectMode: "ai" | "local" = "local";
       if (originalImage) {
         try {
+          const payloadImage = createVisionUploadDataUrl(img);
           const res = await fetch("/api/auto-redact", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              imageBase64: originalImage,
+              imageBase64: payloadImage,
               width: img.width,
               height: img.height,
               categories: ["face"],
@@ -1004,6 +1026,7 @@ export function MosaicEditor() {
             const data = await res.json();
             if (!data.fallback && Array.isArray(data.regions)) {
               regions = data.regions;
+              detectMode = "ai";
             }
           }
         } catch {
@@ -1013,11 +1036,16 @@ export function MosaicEditor() {
 
       if (!regions) {
         regions = await detectSensitiveRegionsLocal(img, ["face"]);
+        detectMode = "local";
       }
 
       const faceRegions = regions.filter((r) => r.category === "face");
       if (faceRegions.length === 0) {
-        showFaceMaskNotice("未检测到人脸，可点击画布手动放置");
+        showFaceMaskNotice(
+          detectMode === "ai"
+            ? "AI 未检测到人脸，可点击画布手动放置"
+            : "本地未检测到人脸，可点击画布手动放置",
+        );
         return;
       }
 
@@ -1038,7 +1066,11 @@ export function MosaicEditor() {
       setToolShape("mask");
       setManualEnabled(true);
       setSelectedActionId(newMaskActions[newMaskActions.length - 1].id);
-      showFaceMaskNotice(`已为 ${newMaskActions.length} 处人脸贴上口罩，可拖动微调`);
+      showFaceMaskNotice(
+        detectMode === "ai"
+          ? `已通过 AI 识别 ${newMaskActions.length} 处人脸并贴上口罩，可拖动微调`
+          : `本地识别 ${newMaskActions.length} 处人脸并贴上口罩（当前未启用视觉模型）`,
+      );
     } catch {
       showFaceMaskNotice("人脸识别失败，可点击画布手动放置");
     } finally {
