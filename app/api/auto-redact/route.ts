@@ -48,8 +48,13 @@ export async function POST(req: Request) {
 
     const model = modelConfig?.model?.trim() || process.env.VISION_MODEL || "gpt-4o-mini";
 
-    // Skip if configured model is known text-only DeepSeek chat
-    if (model.toLowerCase().includes("deepseek-chat")) {
+    // Skip if configured model is a known text-only DeepSeek model
+    const normalizedModel = model.toLowerCase();
+    if (
+      normalizedModel.includes("deepseek-chat") ||
+      normalizedModel.includes("deepseek-flash") ||
+      normalizedModel.includes("deepseek-reasoner")
+    ) {
       return NextResponse.json({ fallback: true, mode: "local" });
     }
 

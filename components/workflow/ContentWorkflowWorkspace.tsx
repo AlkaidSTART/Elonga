@@ -21,6 +21,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { formatAiErrorMessage } from "@/lib/ai/error-messages";
 import {
   CONTENT_TYPES,
   PLATFORMS,
@@ -639,7 +640,7 @@ export function ContentWorkflowWorkspace() {
       setIsPreviewOpen((prev) => resolvePreviewOpenAfterGeneration(prev));
       setStage("done");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "执行失败");
+      setErrorMsg(formatAiErrorMessage(err, "执行失败，请检查模型配置或稍后重试", "text"));
       setStage("idle");
     }
   };

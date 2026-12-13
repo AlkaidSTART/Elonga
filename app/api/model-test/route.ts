@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
+import { formatAiErrorMessage, formatHttpErrorMessage } from "@/lib/ai/error-messages";
 import {
   callTextModel,
   DEFAULT_IMAGE_ENDPOINT_PATH,
+  DEFAULT_IMAGE_MODEL,
+  DEFAULT_TEXT_MODEL,
   getTextApiFormatMeta,
+  inferImageRequestMode,
   isTextApiFormat,
   resolveBaseUrlWithPort,
   resolveModelEndpointUrl,
@@ -19,19 +23,69 @@ interface ModelTestRequest {
   model?: string;
 }
 
+function getServerTextApiKey(): string {
+  return (
+    process.env.DEEPSEEK_API_KEY?.trim() ||
+    process.env.TEXT_API_KEY?.trim() ||
+    process.env.OPENAI_API_KEY?.trim() ||
+    ""
+  );
+}
+
+function getServerImageApiKey(): string {
+  return (
+    process.env.IMAGE_API_KEY?.trim() ||
+    process.env.ARK_API_KEY?.trim() ||
+    process.env.OPENAI_API_KEY?.trim() ||
+    ""
+  );
+}
+
+export async function GET() {
+  return NextResponse.json({
+    text: {
+      serverConfigured: Boolean(getServerTextApiKey()),
+      defaultModel: process.env.DEEPSEEK_MODEL?.trim() || DEFAULT_TEXT_MODEL,
+    },
+    image: {
+      serverConfigured: Boolean(getServerImageApiKey()),
+      defaultModel: process.env.IMAGE_MODEL?.trim() || DEFAULT_IMAGE_MODEL,
+    },
+  });
+}
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as ModelTestRequest;
     const target = body.target === "image" ? "image" : "text";
-    const apiKey = body.apiKey?.trim() ?? "";
-    const baseUrl = body.baseUrl?.trim() ?? "";
+    const clientApiKey = body.apiKey?.trim() ?? "";
+    const serverApiKey = target === "image" ? getServerImageApiKey() : getServerTextApiKey();
+    const apiKey = clientApiKey || serverApiKey;
+    const keySource: "client" | "server" | "none" = clientApiKey
+      ? "client"
+      : serverApiKey
+        ? "server"
+        : "none";
+
+    const baseUrl =
+      body.baseUrl?.trim() ||
+      (target === "image"
+        ? process.env.IMAGE_BASE_URL?.trim() || process.env.ARK_BASE_URL?.trim() || ""
+        : process.env.DEEPSEEK_BASE_URL?.trim() || process.env.TEXT_BASE_URL?.trim() || "");
     const port = body.port?.trim() ?? "";
     const endpointPath = body.endpointPath?.trim() ?? "";
-    const model = body.model?.trim() ?? "";
+    const model =
+      body.model?.trim() ||
+      (target === "image"
+        ? process.env.IMAGE_MODEL?.trim() || ""
+        : process.env.DEEPSEEK_MODEL?.trim() || "");
 
     if (!apiKey) {
       return NextResponse.json(
-        { ok: false, error: "请先填写 API Key 再测试连通性" },
+        {
+          ok: false,
+          error: "请先填写 API Key（或由管理员在服务端环境变量配置托管密钥）后再测试连通性",
+        },
         { status: 400 },
       );
     }
@@ -45,10 +99,18 @@ export async function POST(req: Request) {
 
     if (!model) {
       return NextResponse.json(
-        { ok: false, error: "请先填写模型名称再测试连通性" },
+        {
+          ok: false,
+          error:
+            target === "image"
+              ? "请先填写生图模型名称或推理接入点 ID 再测试连通性"
+              : "请先填写模型名称再测试连通性",
+        },
         { status: 400 },
       );
     }
+
+    const keySourceSuffix = keySource === "server" ? "，使用服务端托管密钥" : "";
 
     if (target === "text") {
       const apiFormat: TextApiFormat = isTextApiFormat(body.apiFormat)
@@ -80,19 +142,25 @@ export async function POST(req: Request) {
         return NextResponse.json({
           ok: true,
           target,
+          keySource,
           format: result.format,
           endpointUrl: result.endpointUrl,
           latencyMs: result.latencyMs,
-          message: `连通成功（${formatMeta.label}）`,
+          message: `连通成功（${formatMeta.label}${keySourceSuffix}）`,
           replyPreview: result.text.trim().slice(0, 60),
         });
       } catch (err) {
         const latencyMs = Date.now() - startedAt;
-        const message = err instanceof Error ? err.message : "连接测试失败";
+        const message = formatAiErrorMessage(
+          err,
+          "连接测试失败，请检查地址、端口、协议或 API Key",
+          "text",
+        );
         return NextResponse.json(
           {
             ok: false,
             target,
+            keySource,
             format: apiFormat,
             endpointUrl,
             latencyMs,
@@ -110,6 +178,8 @@ export async function POST(req: Request) {
       endpointPath,
       defaultPath: DEFAULT_IMAGE_ENDPOINT_PATH,
     });
+    const requestMode = inferImageRequestMode(endpointUrl);
+    const modeLabel = requestMode === "json" ? "JSON 接口" : "表单接口";
     const baseWithPort = resolveBaseUrlWithPort(baseUrl, port);
     const modelsUrl = `${baseWithPort}/models`;
 
@@ -132,9 +202,10 @@ export async function POST(req: Request) {
         return NextResponse.json({
           ok: true,
           target,
+          keySource,
           endpointUrl,
           latencyMs,
-          message: "生图服务鉴权与连通性正常",
+          message: `生图服务鉴权与连通性正常（${modeLabel}${keySourceSuffix}）`,
         });
       }
 
@@ -143,9 +214,10 @@ export async function POST(req: Request) {
         return NextResponse.json({
           ok: false,
           target,
+          keySource,
           endpointUrl,
           latencyMs,
-          error: `鉴权失败 (${modelsRes.status}): ${errText.slice(0, 180) || "API Key 无效或无权限"}`,
+          error: formatHttpErrorMessage(modelsRes.status, errText, "image"),
         });
       }
 
@@ -167,9 +239,10 @@ export async function POST(req: Request) {
         return NextResponse.json({
           ok: false,
           target,
+          keySource,
           endpointUrl,
           latencyMs: totalLatencyMs,
-          error: `鉴权失败 (${probeRes.status}): ${errText.slice(0, 180) || "API Key 无效或无权限"}`,
+          error: formatHttpErrorMessage(probeRes.status, errText, "image"),
         });
       }
 
@@ -177,9 +250,10 @@ export async function POST(req: Request) {
         return NextResponse.json({
           ok: true,
           target,
+          keySource,
           endpointUrl,
           latencyMs: totalLatencyMs,
-          message: "生图端点已连通（服务端鉴权通过）",
+          message: `生图端点已连通（${modeLabel}，鉴权通过${keySourceSuffix}）`,
         });
       }
 
@@ -187,21 +261,21 @@ export async function POST(req: Request) {
       return NextResponse.json({
         ok: false,
         target,
+        keySource,
         endpointUrl,
         latencyMs: totalLatencyMs,
-        error: `端点响应异常 (${probeRes.status}): ${errText.slice(0, 180) || probeRes.statusText}`,
+        error: formatHttpErrorMessage(probeRes.status, errText, "image"),
       });
     } catch (err) {
       const latencyMs = Date.now() - startedAt;
       const message =
         err instanceof Error && err.name === "AbortError"
           ? "连接超时（>12秒），请检查地址与端口"
-          : err instanceof Error
-            ? err.message
-            : "网络请求失败";
+          : formatAiErrorMessage(err, "生图接口连接失败，请检查地址、端口与网络", "image");
       return NextResponse.json({
         ok: false,
         target,
+        keySource,
         endpointUrl,
         latencyMs,
         error: message,
@@ -210,7 +284,7 @@ export async function POST(req: Request) {
       clearTimeout(timer);
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : "测试请求参数异常";
+    const message = formatAiErrorMessage(err, "测试请求参数异常，请检查配置");
     return NextResponse.json({ ok: false, error: message }, { status: 400 });
   }
 }

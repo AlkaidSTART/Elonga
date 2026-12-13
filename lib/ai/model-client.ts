@@ -1,10 +1,22 @@
+import { formatAiErrorMessage, formatHttpErrorMessage } from "./error-messages";
+
 export type TextApiFormat = "openai-chat" | "openai-responses" | "anthropic";
+
+export const DEFAULT_TEXT_MODEL = "deepseek-flash";
+export const DEFAULT_IMAGE_MODEL = "doubao-seedream-3-0-t2i-250415";
 
 export interface TextApiFormatMeta {
   id: TextApiFormat;
   label: string;
   shortLabel: string;
   defaultPath: string;
+  description: string;
+}
+
+export interface ImageEndpointPreset {
+  path: string;
+  label: string;
+  requestMode: "multipart" | "json";
   description: string;
 }
 
@@ -33,6 +45,35 @@ export const TEXT_API_FORMATS: TextApiFormatMeta[] = [
 ];
 
 export const DEFAULT_IMAGE_ENDPOINT_PATH = "/images/edits";
+
+export const IMAGE_ENDPOINT_PRESETS: ImageEndpointPreset[] = [
+  {
+    path: "/images/edits",
+    label: "/images/edits（图生图表单）",
+    requestMode: "multipart",
+    description: "OpenAI 兼容图生图接口（multipart/form-data 上传原图）",
+  },
+  {
+    path: "/images/generations",
+    label: "/images/generations（方舟/Seedream）",
+    requestMode: "json",
+    description: "火山方舟 Seedream 等 JSON 接口（支持模型名称或推理接入点 ID 如 ep-xxxx）",
+  },
+];
+
+export function inferImageRequestMode(endpointUrl: string): "multipart" | "json" {
+  try {
+    const parsed = new URL(endpointUrl);
+    if (parsed.pathname.replace(/\/+$/, "").toLowerCase().endsWith("/images/generations")) {
+      return "json";
+    }
+  } catch {
+    if (endpointUrl.trim().replace(/\/+$/, "").toLowerCase().endsWith("/images/generations")) {
+      return "json";
+    }
+  }
+  return "multipart";
+}
 
 export function isTextApiFormat(value: unknown): value is TextApiFormat {
   return value === "openai-chat" || value === "openai-responses" || value === "anthropic";
@@ -431,9 +472,7 @@ export async function callTextModel(options: TextModelCallOptions): Promise<Text
 
     if (!response.ok) {
       const errText = await response.text().catch(() => "");
-      throw new Error(
-        `大模型接口调用失败 (${response.status}): ${errText.slice(0, 240) || response.statusText}`,
-      );
+      throw new Error(formatHttpErrorMessage(response.status, errText, "text"));
     }
 
     const raw = await response.json();
@@ -449,9 +488,9 @@ export async function callTextModel(options: TextModelCallOptions): Promise<Text
     };
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      throw new Error(`大模型接口请求超时（>${Math.round(timeoutMs / 1000)}秒）`);
+      throw new Error(`大模型接口请求超时（>${Math.round(timeoutMs / 1000)}秒），请检查网络或服务地址`);
     }
-    throw err;
+    throw new Error(formatAiErrorMessage(err, "大模型接口调用失败，请检查配置或网络后重试", "text"));
   } finally {
     clearTimeout(timer);
   }

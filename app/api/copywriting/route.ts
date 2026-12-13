@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatAiErrorMessage } from "@/lib/ai/error-messages";
 import type { ContentTypeId, PlatformId, ToneId, WordCountId } from "@/lib/platforms";
 import { runCopywritingSkillsWorkflow } from "@/lib/skills";
 import type { DouyinTrendInsights, ModelConfigPayload } from "@/lib/skills/types";
@@ -59,9 +60,15 @@ export async function POST(req: Request) {
       skillTraces: workflowOutput.skillTraces,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "未知错误";
+    const raw = err instanceof Error ? err.message : "";
+    const message = formatAiErrorMessage(err, "生成文案失败，请检查模型配置或稍后重试", "text");
     const status =
-      message.includes("大模型接口调用失败") || message.includes("格式异常") ? 502 : 500;
-    return NextResponse.json({ error: `生成文案时发生错误: ${message}` }, { status });
+      raw.includes("大模型接口调用失败") ||
+      raw.includes("格式异常") ||
+      message.includes("鉴权失败") ||
+      message.includes("模型名称")
+        ? 502
+        : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

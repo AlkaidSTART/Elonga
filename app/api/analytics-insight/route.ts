@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { callTextModel } from "@/lib/ai/model-client";
+import { formatAiErrorMessage } from "@/lib/ai/error-messages";
+import { callTextModel, DEFAULT_TEXT_MODEL } from "@/lib/ai/model-client";
 import {
   buildTrafficSnapshot,
   generateLocalTrafficInsight,
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
     ).replace(/\/+$/, "");
 
     const model =
-      modelConfig?.textModel?.trim() || process.env.DEEPSEEK_MODEL || "deepseek-chat";
+      modelConfig?.textModel?.trim() || process.env.DEEPSEEK_MODEL || DEFAULT_TEXT_MODEL;
 
     if (!apiKey) {
       return NextResponse.json({
@@ -151,7 +152,7 @@ ${JSON.stringify(snapshot, null, 2)}${conversationContext}
         latencyMs: result.latencyMs,
       });
     } catch (err) {
-      const reason = err instanceof Error ? err.message : "云端模型调用失败";
+      const reason = formatAiErrorMessage(err, "云端模型调用失败", "text");
       return NextResponse.json({
         content: generateLocalTrafficInsight(snapshot, prompt),
         mode: "local" as const,
@@ -160,7 +161,7 @@ ${JSON.stringify(snapshot, null, 2)}${conversationContext}
       });
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : "未知错误";
-    return NextResponse.json({ error: `流量分析请求失败: ${message}` }, { status: 500 });
+    const message = formatAiErrorMessage(err, "流量分析请求失败，请稍后重试", "text");
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
