@@ -1,9 +1,11 @@
 import { create } from "zustand";
 import type { AutoRedactCategory } from "@/lib/auto-redact";
+import type { MaskStickerStyle, MaskStickerTransform } from "@/lib/mask-sticker";
 
 export type ImageStudioMode = "mosaic" | "stylize";
 export type MosaicType = "stackblur" | "pixelate" | "solid";
-export type ToolShape = "lasso" | "rect" | "brush";
+export type RedactionType = MosaicType | "mask";
+export type ToolShape = "lasso" | "rect" | "brush" | "mask";
 export type Style2DPreset = "anime" | "ghibli" | "cel" | "watercolor";
 
 export interface Point {
@@ -13,12 +15,13 @@ export interface Point {
 
 export interface RedactionAction {
   id: string;
-  type: MosaicType;
+  type: RedactionType;
   shape: ToolShape;
   intensity: number;
   brushSize: number;
   points?: Point[];
   rect?: { x: number; y: number; w: number; h: number };
+  mask?: MaskStickerTransform;
   source?: "auto" | "manual";
   label?: string;
   category?: AutoRedactCategory;
@@ -39,6 +42,7 @@ interface ImageStudioState {
   toolShape: ToolShape;
   brushSize: number;
   intensity: number;
+  maskStyle: MaskStickerStyle;
   actions: RedactionAction[];
   redoStack: RedactionAction[];
 
@@ -63,7 +67,10 @@ interface ImageStudioState {
   setToolShape: (shape: ToolShape) => void;
   setBrushSize: (size: number) => void;
   setIntensity: (intensity: number) => void;
+  setMaskStyle: (style: MaskStickerStyle) => void;
   pushAction: (action: RedactionAction) => void;
+  pushActions: (actions: RedactionAction[]) => void;
+  updateActionById: (id: string, updater: (action: RedactionAction) => RedactionAction) => void;
   replaceAutoActions: (autoActions: RedactionAction[]) => void;
   removeActionById: (id: string) => void;
   undoAction: () => void;
@@ -94,6 +101,7 @@ export const useImageStudioStore = create<ImageStudioState>((set) => ({
   toolShape: "lasso",
   brushSize: 32,
   intensity: 18,
+  maskStyle: "medical-blue",
   actions: [],
   redoStack: [],
 
@@ -137,20 +145,34 @@ export const useImageStudioStore = create<ImageStudioState>((set) => ({
   setMosaicType: (mosaicType) =>
     set((state) => ({
       mosaicType,
-      actions: state.actions.map((a) => (a.source === "auto" ? { ...a, type: mosaicType } : a)),
+      actions: state.actions.map((a) =>
+        a.source === "auto" && a.type !== "mask" ? { ...a, type: mosaicType } : a,
+      ),
     })),
   setToolShape: (toolShape) => set({ toolShape }),
   setBrushSize: (brushSize) => set({ brushSize }),
   setIntensity: (intensity) =>
     set((state) => ({
       intensity,
-      actions: state.actions.map((a) => (a.source === "auto" ? { ...a, intensity } : a)),
+      actions: state.actions.map((a) =>
+        a.source === "auto" && a.type !== "mask" ? { ...a, intensity } : a,
+      ),
     })),
+  setMaskStyle: (maskStyle) => set({ maskStyle }),
 
   pushAction: (action) =>
     set((state) => ({
       actions: [...state.actions, action],
       redoStack: [],
+    })),
+  pushActions: (newActions) =>
+    set((state) => ({
+      actions: newActions.length > 0 ? [...state.actions, ...newActions] : state.actions,
+      redoStack: newActions.length > 0 ? [] : state.redoStack,
+    })),
+  updateActionById: (id, updater) =>
+    set((state) => ({
+      actions: state.actions.map((a) => (a.id === id ? updater(a) : a)),
     })),
   replaceAutoActions: (autoActions) =>
     set((state) => ({

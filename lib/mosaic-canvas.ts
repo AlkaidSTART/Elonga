@@ -1,4 +1,5 @@
 import * as StackBlur from "stackblur-canvas";
+import { drawMaskSticker } from "@/lib/mask-sticker";
 import type { RedactionAction } from "@/store/useImageStudioStore";
 
 function getBoundingBox(action: RedactionAction, canvasW: number, canvasH: number) {
@@ -101,6 +102,11 @@ export function applyRedactionAction(
   canvasH: number,
   action: RedactionAction,
 ) {
+  if (action.type === "mask" && action.mask) {
+    drawMaskSticker(ctx, action.mask);
+    return;
+  }
+
   if (action.type === "solid") {
     ctx.save();
     ctx.fillStyle = "#1e293b";
