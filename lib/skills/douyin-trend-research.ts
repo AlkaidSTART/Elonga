@@ -1,4 +1,4 @@
-import { callTextModel } from "@/lib/ai/model-client";
+import { callTextModel, DEFAULT_TEXT_MODEL } from "@/lib/ai/model-client";
 import { PLATFORMS, type PlatformId } from "@/lib/platforms";
 import type {
   DouyinTrendInsights,
@@ -191,7 +191,8 @@ async function researchWithLlm(
     process.env.TEXT_BASE_URL ||
     "https://api.deepseek.com/v1"
   ).replace(/\/+$/, "");
-  const model = modelConfig?.textModel?.trim() || process.env.DEEPSEEK_MODEL || "deepseek-chat";
+  const model =
+    modelConfig?.textModel?.trim() || process.env.DEEPSEEK_MODEL || DEFAULT_TEXT_MODEL;
 
   const platformMeta = PLATFORMS[platform];
   const profile = PLATFORM_RESEARCH_PROFILE[platform];

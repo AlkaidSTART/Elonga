@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Download, Images, Loader2 } from "lucide-react";
+import { formatAiErrorMessage } from "@/lib/ai/error-messages";
 import { buildLibraryImageCaption, buildLibraryImageName } from "@/lib/image-library";
 import { getImageExtensionFromSrc } from "@/lib/image-encoding";
 import { stylizeImage2DLocal } from "@/lib/stylize-2d-canvas";
@@ -110,7 +111,11 @@ export function Stylize2DPanel() {
         throw new Error("未获取到有效的二维风格图片");
       }
     } catch (err) {
-      setStylizeResult(null, null, err instanceof Error ? err.message : "处理失败，请重试");
+      setStylizeResult(
+        null,
+        null,
+        formatAiErrorMessage(err, "二维风格化处理失败，请检查生图配置后重试", "image"),
+      );
     } finally {
       setIsStylizing(false);
     }

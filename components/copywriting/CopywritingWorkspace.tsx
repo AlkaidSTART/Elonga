@@ -16,6 +16,7 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
+import { formatAiErrorMessage } from "@/lib/ai/error-messages";
 import { CONTENT_TYPES, PLATFORMS, WORD_COUNTS, type PlatformId } from "@/lib/platforms";
 import { buildActivityContextPayload } from "@/lib/organization";
 import { evaluatePublishReview } from "@/lib/publish-review";
@@ -161,7 +162,7 @@ export function CopywritingWorkspace() {
       setCurrentResult(data.result);
       addToHistory(data.result);
     } catch (err) {
-      setGenerationError(err instanceof Error ? err.message : "请求失败，请检查配置");
+      setGenerationError(formatAiErrorMessage(err, "请求失败，请检查模型配置或网络", "text"));
     } finally {
       setIsGenerating(false);
       setGenerationStage("idle");

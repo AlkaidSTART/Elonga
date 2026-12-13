@@ -19,7 +19,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { getTextApiFormatMeta } from "@/lib/ai/model-client";
+import { formatAiErrorMessage } from "@/lib/ai/error-messages";
+import { DEFAULT_TEXT_MODEL, getTextApiFormatMeta } from "@/lib/ai/model-client";
 import type { TrafficRecordSummary } from "@/lib/analytics-insight";
 import type { BatchSyncPublishItem } from "@/lib/metrics-import";
 import { PLATFORMS, type PlatformId } from "@/lib/platforms";
@@ -250,7 +251,7 @@ export function AnalyticsWorkspace() {
       };
       appendMessage(sessionId, assistantMsg);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "调用模型失败，请稍后重试");
+      setError(formatAiErrorMessage(err, "调用模型失败，请稍后重试", "text"));
     } finally {
       setIsSending(false);
     }
@@ -367,7 +368,7 @@ export function AnalyticsWorkspace() {
                 }`}
               />
               <span className="truncate font-mono text-[11px] font-medium text-[#181816]">
-                {modelConfig.textModel || "deepseek-chat"}
+                {modelConfig.textModel || DEFAULT_TEXT_MODEL}
               </span>
             </div>
             <p className="mt-0.5 truncate text-[10px] text-[#8C857B]">
@@ -604,7 +605,7 @@ export function AnalyticsWorkspace() {
               {isSending && (
                 <div className="flex items-center gap-2 pl-4 text-xs text-[#78716C]">
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1B4D3E]" />
-                  <span>正在调用 {modelConfig.textModel || "deepseek-chat"} 分析数据...</span>
+                  <span>正在调用 {modelConfig.textModel || DEFAULT_TEXT_MODEL} 分析数据...</span>
                 </div>
               )}
 

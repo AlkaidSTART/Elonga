@@ -125,7 +125,7 @@ pnpm dev
 | `AUTH_EDITOR_PASSWORD`                                 | `editor2026`                               | `editor` 账号初始密码                                  |
 | `DEEPSEEK_API_KEY` / `TEXT_API_KEY` / `OPENAI_API_KEY` | —                                          | 文本大模型 API Key（用于文案生成、趋势分析与月报撰写） |
 | `DEEPSEEK_BASE_URL` / `TEXT_BASE_URL`                  | `https://api.deepseek.com/v1`              | 文本大模型 OpenAI 兼容接口地址                         |
-| `DEEPSEEK_MODEL`                                       | `deepseek-chat`                            | 文本大模型名称                                         |
+| `DEEPSEEK_MODEL`                                       | `deepseek-flash`                           | 文本大模型名称                                         |
 | `IMAGE_API_KEY` / `ARK_API_KEY`                        | —                                          | 图像大模型 API Key（用于图片二维风格化）               |
 | `IMAGE_BASE_URL` / `ARK_BASE_URL`                      | `https://ark.cn-beijing.volces.com/api/v3` | 图像编辑接口地址                                       |
 | `IMAGE_MODEL`                                          | `doubao-seedream-3-0-t2i-250415`           | 图像模型名称                                           |

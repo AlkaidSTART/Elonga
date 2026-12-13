@@ -2,9 +2,13 @@
 
 import { useState } from "react";
 import { AlertCircle, CheckCircle2, Loader2, PlugZap, X } from "lucide-react";
+import { formatAiErrorMessage } from "@/lib/ai/error-messages";
 import {
   DEFAULT_IMAGE_ENDPOINT_PATH,
+  DEFAULT_IMAGE_MODEL,
+  DEFAULT_TEXT_MODEL,
   getTextApiFormatMeta,
+  IMAGE_ENDPOINT_PRESETS,
   TEXT_API_FORMATS,
   type TextApiFormat,
 } from "@/lib/ai/model-client";
@@ -69,14 +73,14 @@ export function SettingsModal() {
       } else {
         setState({
           status: "error",
-          message: data.error || "连接失败",
+          message: formatAiErrorMessage(data.error, "连接失败，请检查配置或 API Key", target),
           latencyMs: typeof data.latencyMs === "number" ? data.latencyMs : undefined,
         });
       }
     } catch (err) {
       setState({
         status: "error",
-        message: err instanceof Error ? err.message : "测试失败",
+        message: formatAiErrorMessage(err, "测试请求发送失败，请检查网络", target),
       });
     }
   };
@@ -209,7 +213,7 @@ export function SettingsModal() {
                   type="text"
                   value={modelConfig.textModel}
                   onChange={(e) => updateModelConfig({ textModel: e.target.value })}
-                  placeholder="deepseek-chat"
+                  placeholder={DEFAULT_TEXT_MODEL}
                   className="w-full rounded border border-[#D5CFC3] bg-[#FCFBF8] px-3 py-2 font-mono text-xs text-[#181816] outline-none transition placeholder:text-[#A8A29E] focus:border-[#1B4D3E]"
                 />
               </div>
@@ -306,16 +310,47 @@ export function SettingsModal() {
               </div>
             </div>
 
+            <div>
+              <label className="mb-1 block text-xs font-medium text-[#57534E]">生图接口模式</label>
+              <div className="inline-flex flex-wrap items-center gap-0.5 rounded border border-[#E2DDD3] bg-[#EFECE4] p-0.5">
+                {IMAGE_ENDPOINT_PRESETS.map((preset) => {
+                  const currentPath =
+                    modelConfig.imageEndpointPath.trim() || DEFAULT_IMAGE_ENDPOINT_PATH;
+                  const active = currentPath === preset.path;
+                  return (
+                    <button
+                      key={preset.path}
+                      type="button"
+                      onClick={() => {
+                        updateModelConfig({
+                          imageEndpointPath:
+                            preset.path === DEFAULT_IMAGE_ENDPOINT_PATH ? "" : preset.path,
+                        });
+                        setImageTest({ status: "idle" });
+                      }}
+                      className={`rounded-[3px] px-2 py-1 text-[11px] font-medium transition ${
+                        active
+                          ? "bg-[#FCFBF8] text-[#181816]"
+                          : "text-[#78716C] hover:text-[#181816]"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#57534E]">
-                  生图模型名称
+                  模型名称 / 接入点 ID
                 </label>
                 <input
                   type="text"
                   value={modelConfig.imageModel}
                   onChange={(e) => updateModelConfig({ imageModel: e.target.value })}
-                  placeholder="doubao-seedream-3-0-t2i-250415"
+                  placeholder={`${DEFAULT_IMAGE_MODEL} 或 ep-xxxx`}
                   className="w-full rounded border border-[#D5CFC3] bg-[#FCFBF8] px-3 py-2 font-mono text-xs text-[#181816] outline-none transition placeholder:text-[#A8A29E] focus:border-[#1B4D3E]"
                 />
               </div>

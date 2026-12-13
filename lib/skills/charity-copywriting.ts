@@ -1,4 +1,4 @@
-import { callTextModel } from "@/lib/ai/model-client";
+import { callTextModel, DEFAULT_TEXT_MODEL } from "@/lib/ai/model-client";
 import { generateLocalCopywriting } from "@/lib/copywriting-engine";
 import { formatActivityContextForPrompt } from "@/lib/organization";
 import { sanitizeManuscriptText, sanitizeManuscriptTitle } from "@/lib/manuscript";
@@ -99,7 +99,7 @@ export const charityCopywritingSkill: SkillDefinition<CharityCopywritingInput, C
         "https://api.deepseek.com/v1"
       ).replace(/\/+$/, "");
       const model =
-        input.modelConfig?.textModel?.trim() || process.env.DEEPSEEK_MODEL || "deepseek-chat";
+        input.modelConfig?.textModel?.trim() || process.env.DEEPSEEK_MODEL || DEFAULT_TEXT_MODEL;
 
       const platformMeta = PLATFORMS[input.platform];
       const scenarioLabel = LEGACY_CONTENT_TYPE_LABELS[input.contentType] ?? "公益故事";

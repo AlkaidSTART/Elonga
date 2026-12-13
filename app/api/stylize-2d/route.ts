@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { DEFAULT_IMAGE_ENDPOINT_PATH, resolveModelEndpointUrl } from "@/lib/ai/model-client";
+import { formatAiErrorMessage, formatHttpErrorMessage } from "@/lib/ai/error-messages";
+import {
+  DEFAULT_IMAGE_ENDPOINT_PATH,
+  DEFAULT_IMAGE_MODEL,
+  inferImageRequestMode,
+  resolveModelEndpointUrl,
+} from "@/lib/ai/model-client";
 import { sanitizeExternalUrl } from "@/lib/url-safety";
 import type { Style2DPreset } from "@/store/useImageStudioStore";
 
@@ -59,13 +65,7 @@ export async function POST(req: Request) {
       "https://ark.cn-beijing.volces.com/api/v3"
     ).replace(/\/+$/, "");
     const model =
-      modelConfig?.imageModel?.trim() ||
-      process.env.IMAGE_MODEL ||
-      "doubao-seedream-3-0-t2i-250415";
-
-    const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
-    const buffer = Buffer.from(base64Data, "base64");
-    const blob = new Blob([buffer], { type: "image/png" });
+      modelConfig?.imageModel?.trim() || process.env.IMAGE_MODEL || DEFAULT_IMAGE_MODEL;
 
     const finalPrompt = [
       STYLE_PROMPTS[stylePreset] || STYLE_PROMPTS.anime,
@@ -74,32 +74,58 @@ export async function POST(req: Request) {
       .filter(Boolean)
       .join(" ");
 
-    const formData = new FormData();
-    formData.append("image", blob, "input.png");
-    formData.append("model", model);
-    formData.append("prompt", finalPrompt);
-    formData.append("size", "1024x1024");
-
     const endpointUrl = resolveModelEndpointUrl({
       baseUrl,
       port: modelConfig?.port,
       endpointPath: modelConfig?.endpointPath,
       defaultPath: DEFAULT_IMAGE_ENDPOINT_PATH,
     });
+    const requestMode = inferImageRequestMode(endpointUrl);
 
-    const response = await fetch(endpointUrl, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: formData,
-    });
+    let response: Response;
+    if (requestMode === "json") {
+      const normalizedDataUrl = imageBase64.startsWith("data:image/")
+        ? imageBase64
+        : `data:image/png;base64,${imageBase64}`;
+      response = await fetch(endpointUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          prompt: finalPrompt,
+          image: normalizedDataUrl,
+          size: "1024x1024",
+          response_format: "b64_json",
+        }),
+      });
+    } else {
+      const base64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
+      const buffer = Buffer.from(base64Data, "base64");
+      const blob = new Blob([buffer], { type: "image/png" });
+
+      const formData = new FormData();
+      formData.append("image", blob, "input.png");
+      formData.append("model", model);
+      formData.append("prompt", finalPrompt);
+      formData.append("size", "1024x1024");
+
+      response = await fetch(endpointUrl, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: formData,
+      });
+    }
 
     if (!response.ok) {
-      const errText = await response.text();
+      const errText = await response.text().catch(() => "");
       return NextResponse.json(
         {
-          error: `图像大模型调用失败 (${response.status}): ${errText.slice(0, 200)}`,
+          error: formatHttpErrorMessage(response.status, errText, "image"),
         },
         { status: 502 },
       );
@@ -126,7 +152,11 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ error: "图像大模型未返回有效的图片结果" }, { status: 502 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : "未知错误";
-    return NextResponse.json({ error: `二维风格化处理失败: ${message}` }, { status: 500 });
+    const message = formatAiErrorMessage(
+      err,
+      "二维风格化处理失败，请检查生图模型配置或网络连接后重试",
+      "image",
+    );
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

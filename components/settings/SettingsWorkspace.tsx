@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   AlertCircle,
   Check,
@@ -10,10 +10,16 @@ import {
   EyeOff,
   Loader2,
   PlugZap,
+  Server,
 } from "lucide-react";
+import { formatAiErrorMessage } from "@/lib/ai/error-messages";
 import {
   DEFAULT_IMAGE_ENDPOINT_PATH,
+  DEFAULT_IMAGE_MODEL,
+  DEFAULT_TEXT_MODEL,
   getTextApiFormatMeta,
+  IMAGE_ENDPOINT_PRESETS,
+  inferImageRequestMode,
   previewModelEndpointUrl,
   TEXT_API_FORMATS,
   type TextApiFormat,
@@ -33,6 +39,11 @@ interface TestResultState {
   replyPreview?: string;
 }
 
+interface ServerModelStatus {
+  text: { serverConfigured: boolean; defaultModel: string };
+  image: { serverConfigured: boolean; defaultModel: string };
+}
+
 const subscribeNoop = () => () => {};
 const getServerStorageBackend = (): LocalStorageBackend => "indexeddb";
 
@@ -43,11 +54,29 @@ export function SettingsWorkspace() {
   const [showImageKey, setShowImageKey] = useState(false);
   const [textTest, setTextTest] = useState<TestResultState>({ status: "idle" });
   const [imageTest, setImageTest] = useState<TestResultState>({ status: "idle" });
+  const [serverStatus, setServerStatus] = useState<ServerModelStatus | null>(null);
   const storageBackend = useSyncExternalStore(
     subscribeNoop,
     detectLocalStorageBackend,
     getServerStorageBackend,
   );
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/model-test")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: ServerModelStatus | null) => {
+        if (active && data?.text && data?.image) {
+          setServerStatus(data);
+        }
+      })
+      .catch(() => {
+        // Non-blocking status check
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const formatMeta = getTextApiFormatMeta(modelConfig.textApiFormat);
 
@@ -78,6 +107,11 @@ export function SettingsWorkspace() {
     [modelConfig.imageBaseUrl, modelConfig.imagePort, modelConfig.imageEndpointPath],
   );
 
+  const activeImagePath = modelConfig.imageEndpointPath.trim() || DEFAULT_IMAGE_ENDPOINT_PATH;
+  const activeImageRequestMode = inferImageRequestMode(
+    imageEndpointPreview.url || activeImagePath,
+  );
+
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     setSavedToast(true);
@@ -87,6 +121,13 @@ export function SettingsWorkspace() {
   const handleFormatChange = (nextFormat: TextApiFormat) => {
     updateModelConfig({ textApiFormat: nextFormat });
     setTextTest({ status: "idle" });
+  };
+
+  const handleImageEndpointPreset = (presetPath: string) => {
+    updateModelConfig({
+      imageEndpointPath: presetPath === DEFAULT_IMAGE_ENDPOINT_PATH ? "" : presetPath,
+    });
+    setImageTest({ status: "idle" });
   };
 
   const handleTestConnection = async (target: "text" | "image") => {
@@ -132,7 +173,11 @@ export function SettingsWorkspace() {
       } else {
         setTargetState({
           status: "error",
-          message: data.error || "连接失败，请检查地址、端口、协议或 API Key",
+          message: formatAiErrorMessage(
+            data.error,
+            "连接失败，请检查地址、端口、协议或 API Key",
+            target,
+          ),
           endpointUrl: data.endpointUrl,
           latencyMs: typeof data.latencyMs === "number" ? data.latencyMs : undefined,
         });
@@ -140,13 +185,15 @@ export function SettingsWorkspace() {
     } catch (err) {
       setTargetState({
         status: "error",
-        message: err instanceof Error ? err.message : "测试请求发送失败",
+        message: formatAiErrorMessage(err, "测试请求发送失败，请检查网络连接", target),
       });
     }
   };
 
   const hasTextKey = Boolean(modelConfig.textApiKey.trim());
   const hasImageKey = Boolean(modelConfig.imageApiKey.trim());
+  const hasServerTextKey = Boolean(serverStatus?.text.serverConfigured);
+  const hasServerImageKey = Boolean(serverStatus?.image.serverConfigured);
   const hasAnyKey = hasTextKey || hasImageKey;
 
   return (
@@ -158,8 +205,8 @@ export function SettingsWorkspace() {
             模型配置
           </h1>
           <p className="mt-1 text-xs text-[#78716C]">
-            配置文本与图像生成服务接口，支持多协议切换、自定义端口与端点路径，数据保存在浏览器
-            IndexedDB
+            配置文本与图像生成服务接口，支持多协议切换、自定义端口与端点路径，本地保存于浏览器
+            IndexedDB，同时支持服务端环境变量托管备选
           </p>
         </div>
 
@@ -195,13 +242,31 @@ export function SettingsWorkspace() {
             <div className="flex items-center gap-2">
               <h2 className="font-editorial text-base font-semibold text-[#181816]">文本模型</h2>
               <span
-                className={`h-2 w-2 rounded-full ${hasTextKey ? "bg-[#1B4D3E]" : "bg-[#CFC8BA]"}`}
+                className={`h-2 w-2 rounded-full ${
+                  hasTextKey || hasServerTextKey ? "bg-[#1B4D3E]" : "bg-[#CFC8BA]"
+                }`}
               />
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[#78716C]">
               用于多平台推流文案、趋势调研与月报汇总。支持 OpenAI Chat、OpenAI Responses 与
               Anthropic 协议。
             </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              {hasTextKey ? (
+                <span className="rounded border border-[#1B4D3E]/25 bg-[#E9F0ED] px-2 py-0.5 text-[11px] font-medium text-[#1B4D3E]">
+                  浏览器本地密钥（优先）
+                </span>
+              ) : hasServerTextKey ? (
+                <span className="inline-flex items-center gap-1 rounded border border-[#1B4D3E]/25 bg-[#E9F0ED] px-2 py-0.5 text-[11px] font-medium text-[#1B4D3E]">
+                  <Server className="h-3 w-3" />
+                  <span>服务端托管密钥已就绪</span>
+                </span>
+              ) : (
+                <span className="rounded bg-[#EFECE4] px-2 py-0.5 text-[11px] text-[#78716C]">
+                  未配置密钥（将降级为本地模板）
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="space-y-4 lg:col-span-8">
@@ -243,7 +308,13 @@ export function SettingsWorkspace() {
                     updateModelConfig({ textApiKey: e.target.value });
                     setTextTest({ status: "idle" });
                   }}
-                  placeholder={modelConfig.textApiFormat === "anthropic" ? "sk-ant-..." : "sk-..."}
+                  placeholder={
+                    hasServerTextKey
+                      ? "服务端已托管密钥，留空即可使用（填写则覆盖）"
+                      : modelConfig.textApiFormat === "anthropic"
+                        ? "sk-ant-..."
+                        : "sk-..."
+                  }
                   className="w-full rounded border border-[#D5CFC3] bg-[#FCFBF8] py-2 pl-3 pr-9 text-sm text-[#181816] outline-none transition placeholder:text-[#A8A29E] focus:border-[#1B4D3E]"
                 />
                 <button
@@ -309,7 +380,7 @@ export function SettingsWorkspace() {
                   placeholder={
                     modelConfig.textApiFormat === "anthropic"
                       ? "claude-sonnet-4-20250514"
-                      : "deepseek-chat"
+                      : DEFAULT_TEXT_MODEL
                   }
                   className="w-full rounded border border-[#D5CFC3] bg-[#FCFBF8] px-3 py-2 font-mono text-xs text-[#181816] outline-none transition placeholder:text-[#A8A29E] focus:border-[#1B4D3E]"
                 />
@@ -403,16 +474,65 @@ export function SettingsWorkspace() {
             <div className="flex items-center gap-2">
               <h2 className="font-editorial text-base font-semibold text-[#181816]">生图模型</h2>
               <span
-                className={`h-2 w-2 rounded-full ${hasImageKey ? "bg-[#1B4D3E]" : "bg-[#CFC8BA]"}`}
+                className={`h-2 w-2 rounded-full ${
+                  hasImageKey || hasServerImageKey ? "bg-[#1B4D3E]" : "bg-[#CFC8BA]"
+                }`}
               />
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[#78716C]">
-              用于图片工坊二维风格化重绘，兼容 Seedream
-              与火山方舟接口。未配置时自动降级为本地滤镜预览。
+              用于图片工坊二维风格化重绘，兼容 OpenAI 图生图（/images/edits）与火山方舟 Seedream
+              （/images/generations）。未配置时自动降级为本地滤镜预览。
             </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              {hasImageKey ? (
+                <span className="rounded border border-[#1B4D3E]/25 bg-[#E9F0ED] px-2 py-0.5 text-[11px] font-medium text-[#1B4D3E]">
+                  浏览器本地密钥（优先）
+                </span>
+              ) : hasServerImageKey ? (
+                <span className="inline-flex items-center gap-1 rounded border border-[#1B4D3E]/25 bg-[#E9F0ED] px-2 py-0.5 text-[11px] font-medium text-[#1B4D3E]">
+                  <Server className="h-3 w-3" />
+                  <span>服务端托管密钥已就绪</span>
+                </span>
+              ) : (
+                <span className="rounded bg-[#EFECE4] px-2 py-0.5 text-[11px] text-[#78716C]">
+                  未配置密钥（将降级为本地滤镜）
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="space-y-4 lg:col-span-8">
+            {/* Image Endpoint Preset Selector */}
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-[#57534E]">
+                生图接口模式
+              </label>
+              <div className="inline-flex flex-wrap items-center gap-0.5 rounded border border-[#E2DDD3] bg-[#EFECE4] p-0.5">
+                {IMAGE_ENDPOINT_PRESETS.map((preset) => {
+                  const active = activeImagePath === preset.path;
+                  return (
+                    <button
+                      key={preset.path}
+                      type="button"
+                      onClick={() => handleImageEndpointPreset(preset.path)}
+                      className={`rounded-[3px] px-2.5 py-1 text-xs font-medium transition ${
+                        active
+                          ? "bg-[#FCFBF8] text-[#181816]"
+                          : "text-[#78716C] hover:text-[#181816]"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 text-[11px] text-[#8C857B]">
+                {activeImageRequestMode === "json"
+                  ? "当前为 JSON 请求模式（适配火山方舟 Seedream /images/generations，支持模型名或 ep- 接入点 ID）"
+                  : "当前为表单上传模式（适配 OpenAI 兼容 /images/edits 图生图接口）"}
+              </p>
+            </div>
+
             <div>
               <label className="mb-1.5 block text-xs font-medium text-[#57534E]">API Key</label>
               <div className="relative">
@@ -423,7 +543,11 @@ export function SettingsWorkspace() {
                     updateModelConfig({ imageApiKey: e.target.value });
                     setImageTest({ status: "idle" });
                   }}
-                  placeholder="输入生图服务密钥..."
+                  placeholder={
+                    hasServerImageKey
+                      ? "服务端已托管密钥，留空即可使用（填写则覆盖）"
+                      : "输入生图服务密钥..."
+                  }
                   className="w-full rounded border border-[#D5CFC3] bg-[#FCFBF8] py-2 pl-3 pr-9 text-sm text-[#181816] outline-none transition placeholder:text-[#A8A29E] focus:border-[#1B4D3E]"
                 />
                 <button
@@ -472,7 +596,9 @@ export function SettingsWorkspace() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
               <div className="sm:col-span-5">
-                <label className="mb-1.5 block text-xs font-medium text-[#57534E]">模型名称</label>
+                <label className="mb-1.5 block text-xs font-medium text-[#57534E]">
+                  模型名称 / 接入点 ID
+                </label>
                 <input
                   type="text"
                   value={modelConfig.imageModel}
@@ -480,7 +606,7 @@ export function SettingsWorkspace() {
                     updateModelConfig({ imageModel: e.target.value });
                     setImageTest({ status: "idle" });
                   }}
-                  placeholder="doubao-seedream-3-0-t2i-250415"
+                  placeholder={`${DEFAULT_IMAGE_MODEL} 或 ep-xxxx`}
                   className="w-full rounded border border-[#D5CFC3] bg-[#FCFBF8] px-3 py-2 font-mono text-[11.5px] text-[#181816] outline-none transition placeholder:text-[#A8A29E] focus:border-[#1B4D3E]"
                 />
               </div>
@@ -496,7 +622,7 @@ export function SettingsWorkspace() {
                     updateModelConfig({ imageEndpointPath: e.target.value });
                     setImageTest({ status: "idle" });
                   }}
-                  placeholder={`默认 ${DEFAULT_IMAGE_ENDPOINT_PATH}`}
+                  placeholder={`默认 ${DEFAULT_IMAGE_ENDPOINT_PATH}，方舟可填 /images/generations`}
                   className="w-full rounded border border-[#D5CFC3] bg-[#FCFBF8] px-3 py-2 font-mono text-xs text-[#181816] outline-none transition placeholder:text-[#A8A29E] focus:border-[#1B4D3E]"
                 />
               </div>
@@ -505,7 +631,12 @@ export function SettingsWorkspace() {
             {/* Resolved URL Preview & Test Action */}
             <div className="flex flex-col gap-3 border-t border-[#E2DDD3]/70 pt-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] tracking-[0.12em] text-[#8C857B]">实际请求端点</div>
+                <div className="flex items-center gap-2 text-[10px] tracking-[0.12em] text-[#8C857B]">
+                  <span>实际请求端点</span>
+                  <span className="rounded bg-[#EFECE4] px-1.5 py-0.5 font-mono text-[10px] tracking-normal text-[#57534E]">
+                    {activeImageRequestMode === "json" ? "JSON" : "multipart"}
+                  </span>
+                </div>
                 {imageEndpointPreview.url ? (
                   <p className="mt-0.5 truncate font-mono text-[11px] text-[#57534E]">
                     {imageEndpointPreview.url}
@@ -560,15 +691,17 @@ export function SettingsWorkspace() {
           </div>
         </section>
 
-        {/* Browser Local Storage Band */}
+        {/* Browser Local Storage & Server Fallback Band */}
         <section className="grid grid-cols-1 gap-6 py-8 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <div className="flex items-center gap-2">
               <Database className="h-4 w-4 text-[#1B4D3E]" />
-              <h2 className="font-editorial text-base font-semibold text-[#181816]">本地数据存储</h2>
+              <h2 className="font-editorial text-base font-semibold text-[#181816]">
+                密钥托管与本地存储
+              </h2>
             </div>
             <p className="mt-1.5 text-xs leading-relaxed text-[#78716C]">
-              未接入云数据库时，工作台数据默认持久化至当前浏览器的 IndexedDB 数据库。
+              浏览器本地密钥与服务端环境变量托管并行支持，优先使用您在当前浏览器填写的配置。
             </p>
           </div>
 
@@ -580,10 +713,18 @@ export function SettingsWorkspace() {
               <span className="rounded bg-[#EFECE4] px-2 py-0.5 font-mono text-[11px] text-[#57534E]">
                 {IDB_DATABASE_NAME}
               </span>
+              <span className="rounded bg-[#EFECE4] px-2 py-0.5 text-[11px] text-[#57534E]">
+                服务端托管：文本{hasServerTextKey ? "已配置" : "未配置"} / 生图
+                {hasServerImageKey ? "已配置" : "未配置"}
+              </span>
             </div>
             <p className="text-xs leading-relaxed text-[#78716C]">
-              已全面迁移至浏览器 IndexedDB，自动托管文案历史、流量分析会话、模型配置、月度汇报、
-              机构活动档案与个人资料，不再使用旧版 localStorage 存储。
+              您在页面填写的 API Key 仅保存于当前浏览器 IndexedDB，不会写入公共数据库。团队部署时，
+              管理员也可在服务端 <span className="font-mono">.env</span> 配置{" "}
+              <span className="font-mono">DEEPSEEK_API_KEY</span> /{" "}
+              <span className="font-mono">IMAGE_API_KEY</span> /{" "}
+              <span className="font-mono">ARK_API_KEY</span>{" "}
+              作为服务端托管备选，成员留空即可直接使用并测试连通性。
             </p>
           </div>
         </section>

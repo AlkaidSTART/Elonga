@@ -12,6 +12,7 @@ import {
   Loader2,
   PanelRightOpen,
 } from "lucide-react";
+import { formatAiErrorMessage } from "@/lib/ai/error-messages";
 import {
   exportDocumentAsDocx,
   exportDocumentAsMarkdown,
@@ -160,7 +161,7 @@ export function ReportsWorkspace() {
       setActiveReportId(newReport.id);
       setViewMode("preview");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "生成月报失败");
+      setErrorMsg(formatAiErrorMessage(err, "生成月报失败，请检查模型配置或稍后重试", "text"));
     } finally {
       setIsGenerating(false);
     }

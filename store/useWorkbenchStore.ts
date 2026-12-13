@@ -10,7 +10,12 @@ import type {
 } from "@/lib/platforms";
 import type { TextRedactionRecord } from "@/lib/text-redaction";
 import type { PublishReviewState } from "@/lib/publish-review";
-import { isTextApiFormat, type TextApiFormat } from "@/lib/ai/model-client";
+import {
+  DEFAULT_IMAGE_MODEL,
+  DEFAULT_TEXT_MODEL,
+  isTextApiFormat,
+  type TextApiFormat,
+} from "@/lib/ai/model-client";
 import {
   mergePublishArchiveRecord,
   type BatchSyncPublishItem,
@@ -39,12 +44,12 @@ const DEFAULT_MODEL_CONFIG: ModelConfig = {
   textPort: "",
   textEndpointPath: "",
   textApiFormat: "openai-chat",
-  textModel: "deepseek-chat",
+  textModel: DEFAULT_TEXT_MODEL,
   imageApiKey: "",
   imageBaseUrl: "https://ark.cn-beijing.volces.com/api/v3",
   imagePort: "",
   imageEndpointPath: "",
-  imageModel: "doubao-seedream-3-0-t2i-250415",
+  imageModel: DEFAULT_IMAGE_MODEL,
 };
 
 interface WorkbenchState {
@@ -401,7 +406,9 @@ export const useWorkbenchStore = create<WorkbenchState>()(
               ? oldConfig.textApiFormat
               : DEFAULT_MODEL_CONFIG.textApiFormat,
             textModel:
-              oldConfig?.textModel && oldConfig.textModel !== "gpt-4o-mini"
+              oldConfig?.textModel &&
+              oldConfig.textModel !== "gpt-4o-mini" &&
+              oldConfig.textModel !== "deepseek-chat"
                 ? oldConfig.textModel
                 : DEFAULT_MODEL_CONFIG.textModel,
             imageApiKey: oldConfig?.imageApiKey ?? "",

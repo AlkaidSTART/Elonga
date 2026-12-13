@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildTextModelRequest,
   callTextModel,
+  DEFAULT_TEXT_MODEL,
   extractTextFromModelResponse,
+  inferImageRequestMode,
   normalizePort,
   resolveModelEndpointUrl,
 } from "./model-client";
@@ -210,7 +212,16 @@ describe("callTextModel", () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it("throws descriptive error when upstream returns non-OK status", async () => {
+  it("uses deepseek-flash as default text model and infers image request mode from endpoint path", () => {
+    expect(DEFAULT_TEXT_MODEL).toBe("deepseek-flash");
+    expect(inferImageRequestMode("https://ark.cn-beijing.volces.com/api/v3/images/generations")).toBe(
+      "json",
+    );
+    expect(inferImageRequestMode("https://api.openai.com/v1/images/edits")).toBe("multipart");
+    expect(inferImageRequestMode("/images/generations")).toBe("json");
+  });
+
+  it("throws descriptive Chinese error when upstream returns non-OK status", async () => {
     const mockFetch = vi.fn().mockResolvedValue(new Response("Unauthorized", { status: 401 }));
 
     await expect(
@@ -222,6 +233,6 @@ describe("callTextModel", () => {
         userPrompt: "ping",
         fetchImpl: mockFetch as unknown as typeof fetch,
       }),
-    ).rejects.toThrow("大模型接口调用失败 (401)");
+    ).rejects.toThrow("鉴权失败（401）");
   });
 });
