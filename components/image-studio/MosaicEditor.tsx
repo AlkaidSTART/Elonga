@@ -11,11 +11,14 @@ import {
   Images,
   Lasso,
   Loader2,
+  Plus,
   Redo2,
   RotateCcw,
+  ScanFace,
   ScanSearch,
   SlidersHorizontal,
   Square,
+  Trash2,
   Undo2,
   X,
 } from "lucide-react";
@@ -26,6 +29,20 @@ import {
 } from "@/lib/auto-redact";
 import { buildLibraryImageCaption, buildLibraryImageName } from "@/lib/image-library";
 import { encodeCanvasToWebpDataUrl, getImageExtensionFromSrc } from "@/lib/image-encoding";
+import {
+  MASK_STICKER_STYLES,
+  computeMaskTransformFromFaceRect,
+  createDefaultMaskTransform,
+  drawMaskSelectionOverlay,
+  getMaskBoundingBox,
+  getMaskStylePreset,
+  hitTestMaskSticker,
+  resizeMaskByHandle,
+  rotateMaskByPointer,
+  type MaskHandleKind,
+  type MaskStickerStyle,
+  type MaskStickerTransform,
+} from "@/lib/mask-sticker";
 import { renderRedactedCanvas } from "@/lib/mosaic-canvas";
 import { useImageLibraryStore } from "@/store/useImageLibraryStore";
 import {
@@ -33,8 +50,96 @@ import {
   type MosaicType,
   type Point,
   type RedactionAction,
+  type ToolShape,
 } from "@/store/useImageStudioStore";
 import { useWorkbenchStore } from "@/store/useWorkbenchStore";
+
+function MaskToolIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M5 9.5C7.2 8.2 9.5 7.7 12 7.7c2.5 0 4.8.5 7 1.8v4.3c0 2.5-2.6 4.7-7 4.7s-7-2.2-7-4.7V9.5Z" />
+      <path d="M5 10.2C3 10.2 2 11.4 2 12.8c0 1.4 1 2.4 3 2.4" />
+      <path d="M19 10.2c2 0 3 1.2 3 2.6 0 1.4-1 2.4-3 2.4" />
+      <path d="M8.5 12h7" />
+      <path d="M9 14.5h6" />
+    </svg>
+  );
+}
+
+function MaskStyleSwatch({ style }: { style: MaskStickerStyle }) {
+  const preset = getMaskStylePreset(style);
+  return (
+    <svg viewBox="0 0 56 34" className="h-7 w-11 shrink-0" aria-hidden="true">
+      <path
+        d="M11 10 C4 10 4 24 12 24"
+        fill="none"
+        stroke={preset.earLoop}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M45 10 C52 10 52 24 44 24"
+        fill="none"
+        stroke={preset.earLoop}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 9 Q28 4 44 9 Q46 10 46 12 Q46 21 42 26 Q28 31 14 26 Q10 21 10 12 Q10 10 12 9 Z"
+        fill={preset.bodyTop}
+        stroke={preset.border}
+        strokeWidth="1.4"
+      />
+      <path
+        d="M16 15 Q28 17 40 15"
+        fill="none"
+        stroke={preset.pleatShadow}
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M17 20 Q28 22 39 20"
+        fill="none"
+        stroke={preset.pleatShadow}
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+type MaskDragState =
+  | {
+      mode: "move";
+      actionId: string;
+      startPointer: Point;
+      initialMask: MaskStickerTransform;
+    }
+  | {
+      mode: "nw" | "ne" | "se" | "sw";
+      actionId: string;
+      initialMask: MaskStickerTransform;
+    }
+  | {
+      mode: "rotate";
+      actionId: string;
+      initialMask: MaskStickerTransform;
+    }
+  | {
+      mode: "create";
+      startPointer: Point;
+      currentPointer: Point;
+      hadSelected: boolean;
+    };
 
 const MOSAIC_TYPES: {
   id: MosaicType;
@@ -59,6 +164,9 @@ const AUTO_CATEGORIES: {
 function getActionBounds(
   action: RedactionAction,
 ): { x: number; y: number; w: number; h: number } | null {
+  if (action.type === "mask" && action.mask) {
+    return getMaskBoundingBox(action.mask);
+  }
   if (action.shape === "rect" && action.rect) {
     const x = Math.min(action.rect.x, action.rect.x + action.rect.w);
     const y = Math.min(action.rect.y, action.rect.y + action.rect.h);
@@ -96,6 +204,7 @@ export function MosaicEditor() {
     toolShape,
     brushSize,
     intensity,
+    maskStyle,
     actions,
     redoStack,
     autoCategories,
@@ -106,7 +215,10 @@ export function MosaicEditor() {
     setToolShape,
     setBrushSize,
     setIntensity,
+    setMaskStyle,
     pushAction,
+    pushActions,
+    updateActionById,
     replaceAutoActions,
     removeActionById,
     undoAction,
@@ -130,12 +242,47 @@ export function MosaicEditor() {
   const [showMarkers, setShowMarkers] = useState(true);
   const [hoveredActionId, setHoveredActionId] = useState<string | null>(null);
   const [selectedActionId, setSelectedActionId] = useState<string | null>(null);
-  const [activePopover, setActivePopover] = useState<"auto" | "style" | "brush" | null>(null);
+  const [activePopover, setActivePopover] = useState<"auto" | "style" | "brush" | "mask" | null>(
+    null,
+  );
+  const [isFaceMasking, setIsFaceMasking] = useState(false);
+  const [faceMaskNotice, setFaceMaskNotice] = useState<string | null>(null);
+  const [canvasCursor, setCanvasCursor] = useState<string>("crosshair");
   const [librarySaveNotice, setLibrarySaveNotice] = useState<"saved" | "exists" | null>(null);
   const saveNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const faceNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dockRef = useRef<HTMLDivElement | null>(null);
   const draftPointsRef = useRef<Point[]>([]);
   const draftRectRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  const maskDragRef = useRef<MaskDragState | null>(null);
+
+  const selectedMaskAction =
+    actions.find((a) => a.id === selectedActionId && a.type === "mask" && a.mask) ?? null;
+
+  // Delete selected mask sticker with Delete/Backspace, or deselect with Escape
+  useEffect(() => {
+    if (!selectedMaskAction) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        removeActionById(selectedMaskAction.id);
+        setSelectedActionId(null);
+      } else if (e.key === "Escape") {
+        setSelectedActionId(null);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [removeActionById, selectedMaskAction]);
 
   // Close floating tool popover on outside click or Escape
   useEffect(() => {
@@ -295,6 +442,9 @@ export function MosaicEditor() {
       const badgeH = Math.round(20 * scaleUnit);
 
       const drawOne = (action: RedactionAction, tagText: string, isAuto: boolean) => {
+        if (action.type === "mask" && action.id === selectedActionId) {
+          return;
+        }
         const bounds = getActionBounds(action);
         if (!bounds) return;
 
@@ -370,6 +520,15 @@ export function MosaicEditor() {
     [actions, hoveredActionId, selectedActionId, showMarkers, showOriginal],
   );
 
+  const drawSelectedMaskOverlay = useCallback(
+    (ctx: CanvasRenderingContext2D, canvasW: number, canvasH: number) => {
+      if (showOriginal || !selectedMaskAction?.mask) return;
+      const scaleUnit = Math.max(1, Math.min(canvasW, canvasH) / 640);
+      drawMaskSelectionOverlay(ctx, selectedMaskAction.mask, scaleUnit);
+    },
+    [selectedMaskAction, showOriginal],
+  );
+
   const clearOverlay = useCallback(() => {
     const overlay = overlayRef.current;
     if (!overlay) return;
@@ -377,7 +536,8 @@ export function MosaicEditor() {
     if (!ctx) return;
     ctx.clearRect(0, 0, overlay.width, overlay.height);
     drawRegionMarkers(ctx, overlay.width, overlay.height);
-  }, [drawRegionMarkers]);
+    drawSelectedMaskOverlay(ctx, overlay.width, overlay.height);
+  }, [drawRegionMarkers, drawSelectedMaskOverlay]);
 
   const drawOverlayPreview = useCallback(
     (cursor?: Point) => {
@@ -388,6 +548,23 @@ export function MosaicEditor() {
 
       ctx.clearRect(0, 0, overlay.width, overlay.height);
       drawRegionMarkers(ctx, overlay.width, overlay.height);
+      drawSelectedMaskOverlay(ctx, overlay.width, overlay.height);
+
+      if (maskDragRef.current?.mode === "create") {
+        const { startPointer, currentPointer } = maskDragRef.current;
+        const dx = currentPointer.x - startPointer.x;
+        const dy = currentPointer.y - startPointer.y;
+        if (Math.hypot(dx, dy) > 10) {
+          ctx.save();
+          ctx.fillStyle = "rgba(27, 77, 62, 0.14)";
+          ctx.strokeStyle = "rgba(27, 77, 62, 0.9)";
+          ctx.lineWidth = Math.max(2, overlay.width / 400);
+          ctx.setLineDash([6, 4]);
+          ctx.fillRect(startPointer.x, startPointer.y, dx, dy);
+          ctx.strokeRect(startPointer.x, startPointer.y, dx, dy);
+          ctx.restore();
+        }
+      }
 
       if (isDrawing && toolShape === "lasso" && draftPointsRef.current.length > 0) {
         const pts = draftPointsRef.current;
@@ -455,21 +632,111 @@ export function MosaicEditor() {
         ctx.restore();
       }
     },
-    [brushSize, drawRegionMarkers, isDrawing, manualEnabled, toolShape],
+    [brushSize, drawRegionMarkers, drawSelectedMaskOverlay, isDrawing, manualEnabled, toolShape],
   );
 
-  // Redraw numbered markers on overlay whenever actions, hover/selection, or visibility changes
+  // Redraw numbered markers and mask handles on overlay whenever state changes
   useEffect(() => {
-    if (!isDrawing) {
+    if (!isDrawing && !maskDragRef.current) {
       clearOverlay();
     }
   }, [clearOverlay, isDrawing]);
 
+  const getCursorForHandle = (handle: MaskHandleKind | null): string => {
+    if (!handle) return toolShape === "mask" ? "crosshair" : "crosshair";
+    if (handle === "move") return "move";
+    if (handle === "rotate") return "grab";
+    if (handle === "nw" || handle === "se") return "nwse-resize";
+    return "nesw-resize";
+  };
+
+  const findHitMaskAction = useCallback(
+    (pt: Point): { action: RedactionAction; handle: MaskHandleKind } | null => {
+      const overlay = overlayRef.current;
+      if (!overlay) return null;
+      const scaleUnit = Math.max(1, Math.min(overlay.width, overlay.height) / 640);
+
+      // 1. Prioritize currently selected mask (including resize/rotate handles)
+      if (selectedMaskAction?.mask) {
+        const hit = hitTestMaskSticker(pt, selectedMaskAction.mask, scaleUnit, true);
+        if (hit) {
+          return { action: selectedMaskAction, handle: hit };
+        }
+      }
+
+      // 2. Check other mask stickers top-to-bottom (body only)
+      for (let i = actions.length - 1; i >= 0; i--) {
+        const act = actions[i];
+        if (act.type !== "mask" || !act.mask || act.id === selectedActionId) continue;
+        const hit = hitTestMaskSticker(pt, act.mask, scaleUnit, false);
+        if (hit) {
+          return { action: act, handle: hit };
+        }
+      }
+
+      return null;
+    },
+    [actions, selectedActionId, selectedMaskAction],
+  );
+
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!manualEnabled || showOriginal) return;
+    if (showOriginal) return;
+    const pt = getCanvasPoint(e);
+
+    // Allow manipulating existing mask stickers whenever in mask tool or clicking a selected mask
+    if (toolShape === "mask" || selectedMaskAction) {
+      const hit = findHitMaskAction(pt);
+      if (hit && hit.action.mask) {
+        setActivePopover(null);
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setSelectedActionId(hit.action.id);
+        if (hit.handle === "move") {
+          maskDragRef.current = {
+            mode: "move",
+            actionId: hit.action.id,
+            startPointer: pt,
+            initialMask: { ...hit.action.mask },
+          };
+          setCanvasCursor("move");
+        } else if (hit.handle === "rotate") {
+          maskDragRef.current = {
+            mode: "rotate",
+            actionId: hit.action.id,
+            initialMask: { ...hit.action.mask },
+          };
+          setCanvasCursor("grabbing");
+        } else {
+          maskDragRef.current = {
+            mode: hit.handle,
+            actionId: hit.action.id,
+            initialMask: { ...hit.action.mask },
+          };
+          setCanvasCursor(getCursorForHandle(hit.handle));
+        }
+        return;
+      }
+    }
+
+    if (!manualEnabled) {
+      if (selectedActionId) setSelectedActionId(null);
+      return;
+    }
+
     setActivePopover(null);
     e.currentTarget.setPointerCapture(e.pointerId);
-    const pt = getCanvasPoint(e);
+
+    if (toolShape === "mask") {
+      maskDragRef.current = {
+        mode: "create",
+        startPointer: pt,
+        currentPointer: pt,
+        hadSelected: Boolean(selectedMaskAction),
+      };
+      drawOverlayPreview(pt);
+      return;
+    }
+
+    if (selectedActionId) setSelectedActionId(null);
     setIsDrawing(true);
 
     if (toolShape === "brush" || toolShape === "lasso") {
@@ -483,10 +750,49 @@ export function MosaicEditor() {
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!manualEnabled) return;
+    if (showOriginal) return;
     const pt = getCanvasPoint(e);
+
+    const drag = maskDragRef.current;
+    if (drag) {
+      if (drag.mode === "move") {
+        const dx = pt.x - drag.startPointer.x;
+        const dy = pt.y - drag.startPointer.y;
+        updateActionById(drag.actionId, (act) =>
+          act.mask
+            ? {
+                ...act,
+                mask: {
+                  ...act.mask,
+                  cx: drag.initialMask.cx + dx,
+                  cy: drag.initialMask.cy + dy,
+                },
+              }
+            : act,
+        );
+      } else if (drag.mode === "rotate") {
+        const nextMask = rotateMaskByPointer(drag.initialMask, pt);
+        updateActionById(drag.actionId, (act) => (act.mask ? { ...act, mask: nextMask } : act));
+      } else if (drag.mode === "create") {
+        drag.currentPointer = pt;
+        drawOverlayPreview(pt);
+      } else {
+        const nextMask = resizeMaskByHandle(drag.initialMask, drag.mode, pt);
+        updateActionById(drag.actionId, (act) => (act.mask ? { ...act, mask: nextMask } : act));
+      }
+      return;
+    }
+
     if (!isDrawing) {
-      drawOverlayPreview(pt);
+      if (toolShape === "mask" || selectedMaskAction) {
+        const hit = findHitMaskAction(pt);
+        setCanvasCursor(hit ? getCursorForHandle(hit.handle) : manualEnabled ? "crosshair" : "default");
+      } else {
+        setCanvasCursor(manualEnabled ? "crosshair" : "default");
+      }
+      if (manualEnabled) {
+        drawOverlayPreview(pt);
+      }
       return;
     }
 
@@ -506,6 +812,67 @@ export function MosaicEditor() {
   };
 
   const finishStroke = () => {
+    const drag = maskDragRef.current;
+    if (drag) {
+      maskDragRef.current = null;
+      if (drag.mode === "create") {
+        const overlay = overlayRef.current;
+        const dx = drag.currentPointer.x - drag.startPointer.x;
+        const dy = drag.currentPointer.y - drag.startPointer.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 18) {
+          const width = Math.max(36, Math.abs(dx));
+          const height = Math.max(24, Math.abs(dy));
+          const cx = drag.startPointer.x + dx / 2;
+          const cy = drag.startPointer.y + dy / 2;
+          const newId = `mask_${Date.now()}`;
+          pushAction({
+            id: newId,
+            type: "mask",
+            shape: "mask",
+            intensity,
+            brushSize,
+            mask: {
+              cx,
+              cy,
+              width,
+              height,
+              rotation: 0,
+              style: maskStyle,
+            },
+            source: "manual",
+            label: "口罩贴纸",
+          });
+          setSelectedActionId(newId);
+        } else if (drag.hadSelected) {
+          setSelectedActionId(null);
+        } else if (overlay) {
+          const newId = `mask_${Date.now()}`;
+          pushAction({
+            id: newId,
+            type: "mask",
+            shape: "mask",
+            intensity,
+            brushSize,
+            mask: createDefaultMaskTransform(
+              drag.startPointer.x,
+              drag.startPointer.y,
+              overlay.width,
+              overlay.height,
+              maskStyle,
+            ),
+            source: "manual",
+            label: "口罩贴纸",
+          });
+          setSelectedActionId(newId);
+        }
+      }
+      setCanvasCursor(toolShape === "mask" ? "crosshair" : "default");
+      clearOverlay();
+      return;
+    }
+
     if (!isDrawing) return;
     setIsDrawing(false);
     clearOverlay();
@@ -570,6 +937,124 @@ export function MosaicEditor() {
     draftRectRef.current = null;
   };
 
+  const showFaceMaskNotice = useCallback((message: string) => {
+    setFaceMaskNotice(message);
+    if (faceNoticeTimerRef.current) {
+      clearTimeout(faceNoticeTimerRef.current);
+    }
+    faceNoticeTimerRef.current = setTimeout(() => {
+      setFaceMaskNotice(null);
+    }, 3200);
+  }, []);
+
+  const handleAddCenterMask = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const newId = `mask_${Date.now()}`;
+    pushAction({
+      id: newId,
+      type: "mask",
+      shape: "mask",
+      intensity,
+      brushSize,
+      mask: createDefaultMaskTransform(
+        canvas.width / 2,
+        canvas.height / 2,
+        canvas.width,
+        canvas.height,
+        maskStyle,
+      ),
+      source: "manual",
+      label: "口罩贴纸",
+    });
+    setToolShape("mask");
+    setManualEnabled(true);
+    setSelectedActionId(newId);
+  };
+
+  const handleAutoFaceMask = async () => {
+    const img = imgRef.current;
+    if (!img || isFaceMasking) return;
+
+    setIsFaceMasking(true);
+    setFaceMaskNotice(null);
+    try {
+      let regions: DetectedRegion[] | null = null;
+      if (originalImage) {
+        try {
+          const res = await fetch("/api/auto-redact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              imageBase64: originalImage,
+              width: img.width,
+              height: img.height,
+              categories: ["face"],
+              modelConfig: {
+                apiKey: modelConfig.textApiKey,
+                baseUrl: modelConfig.textBaseUrl,
+                port: modelConfig.textPort,
+                endpointPath: modelConfig.textEndpointPath,
+                apiFormat: modelConfig.textApiFormat,
+                model: modelConfig.textModel,
+              },
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (!data.fallback && Array.isArray(data.regions)) {
+              regions = data.regions;
+            }
+          }
+        } catch {
+          // Fall back to local face detection
+        }
+      }
+
+      if (!regions) {
+        regions = await detectSensitiveRegionsLocal(img, ["face"]);
+      }
+
+      const faceRegions = regions.filter((r) => r.category === "face");
+      if (faceRegions.length === 0) {
+        showFaceMaskNotice("未检测到人脸，可点击画布手动放置");
+        return;
+      }
+
+      const ts = Date.now();
+      const newMaskActions: RedactionAction[] = faceRegions.map((region, idx) => ({
+        id: `mask_face_${ts}_${idx}`,
+        type: "mask",
+        shape: "mask",
+        intensity,
+        brushSize,
+        mask: computeMaskTransformFromFaceRect(region.rect, maskStyle),
+        source: "manual",
+        label: faceRegions.length > 1 ? `人脸口罩 #${idx + 1}` : "人脸口罩",
+        category: "face",
+      }));
+
+      pushActions(newMaskActions);
+      setToolShape("mask");
+      setManualEnabled(true);
+      setSelectedActionId(newMaskActions[newMaskActions.length - 1].id);
+      showFaceMaskNotice(`已为 ${newMaskActions.length} 处人脸贴上口罩，可拖动微调`);
+    } catch {
+      showFaceMaskNotice("人脸识别失败，可点击画布手动放置");
+    } finally {
+      setIsFaceMasking(false);
+    }
+  };
+
+  const handleSelectMaskStyle = (style: MaskStickerStyle) => {
+    setMaskStyle(style);
+    if (selectedMaskAction) {
+      updateActionById(selectedMaskAction.id, (act) =>
+        act.mask ? { ...act, mask: { ...act.mask, style } } : act,
+      );
+    }
+  };
+
   const handleToggleCategory = (cat: AutoRedactCategory) => {
     toggleAutoCategory(cat);
     const next = autoCategories.includes(cat)
@@ -584,6 +1069,9 @@ export function MosaicEditor() {
     return () => {
       if (saveNoticeTimerRef.current) {
         clearTimeout(saveNoticeTimerRef.current);
+      }
+      if (faceNoticeTimerRef.current) {
+        clearTimeout(faceNoticeTimerRef.current);
       }
     };
   }, []);
@@ -630,10 +1118,12 @@ export function MosaicEditor() {
   const autoActions = actions.filter((a) => a.source === "auto");
   const manualActions = actions.filter((a) => a.source === "manual");
 
-  const handleSelectTool = (shape: "lasso" | "rect" | "brush") => {
+  const handleSelectTool = (shape: ToolShape) => {
     if (manualEnabled && toolShape === shape) {
       if (shape === "brush") {
         setActivePopover((prev) => (prev === "brush" ? null : "brush"));
+      } else if (shape === "mask") {
+        setActivePopover((prev) => (prev === "mask" ? null : "mask"));
       } else {
         setManualEnabled(false);
         setActivePopover(null);
@@ -642,7 +1132,7 @@ export function MosaicEditor() {
     }
     setToolShape(shape);
     setManualEnabled(true);
-    setActivePopover(shape === "brush" ? "brush" : null);
+    setActivePopover(shape === "brush" ? "brush" : shape === "mask" ? "mask" : null);
   };
 
   return (
@@ -652,21 +1142,25 @@ export function MosaicEditor() {
         <div className="flex items-center gap-2.5">
           <span
             className={`h-1.5 w-1.5 rounded-full ${
-              isAutoDetecting ? "animate-pulse bg-[#B85D3B]" : "bg-[#1B4D3E]"
+              isAutoDetecting || isFaceMasking ? "animate-pulse bg-[#B85D3B]" : "bg-[#1B4D3E]"
             }`}
           />
           <span className="font-mono text-[11px] text-[#57534E] tabular-nums">
             {isAutoDetecting
               ? "自动识别中..."
-              : manualEnabled
-                ? `${
-                    toolShape === "lasso"
-                      ? "自由圈选"
-                      : toolShape === "rect"
-                        ? "矩形框选"
-                        : `画笔涂抹 (${brushSize}px)`
-                  } · ${actions.length} 处`
-                : `已处理 ${actions.length} 处`}
+              : isFaceMasking
+                ? "正在识别人脸并贴口罩..."
+                : manualEnabled
+                  ? `${
+                      toolShape === "lasso"
+                        ? "自由圈选"
+                        : toolShape === "rect"
+                          ? "矩形框选"
+                          : toolShape === "mask"
+                            ? "口罩贴纸"
+                            : `画笔涂抹 (${brushSize}px)`
+                    } · ${actions.length} 处`
+                  : `已处理 ${actions.length} 处`}
           </span>
           {autoDetectMode && !isAutoDetecting && (
             <span className="rounded bg-[#EFECE4] px-1.5 py-0.5 font-mono text-[10px] text-[#78716C]">
@@ -753,10 +1247,16 @@ export function MosaicEditor() {
               onPointerUp={finishStroke}
               onPointerCancel={finishStroke}
               onPointerLeave={() => {
-                if (!isDrawing) clearOverlay();
+                if (!isDrawing && !maskDragRef.current) clearOverlay();
+              }}
+              style={{
+                cursor:
+                  manualEnabled || selectedMaskAction
+                    ? canvasCursor
+                    : undefined,
               }}
               className={`absolute inset-0 h-full w-full touch-none rounded-[4px] ${
-                manualEnabled ? "cursor-crosshair" : "pointer-events-none"
+                manualEnabled || selectedMaskAction ? "" : "pointer-events-none"
               }`}
             />
           </div>
@@ -1049,6 +1549,182 @@ export function MosaicEditor() {
                     </div>
                   </div>
                 )}
+
+                {activePopover === "mask" && (
+                  <div className="space-y-3.5">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-editorial text-sm font-semibold text-[#181816]">
+                        口罩贴纸
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setActivePopover(null)}
+                        className="rounded p-1 text-[#8C857B] transition hover:bg-[#EFECE4] hover:text-[#181816]"
+                        aria-label="关闭面板"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {MASK_STICKER_STYLES.map((preset) => {
+                        const activeStyle = selectedMaskAction?.mask?.style ?? maskStyle;
+                        const active = activeStyle === preset.id;
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => handleSelectMaskStyle(preset.id)}
+                            className={`flex items-center gap-2 rounded border px-2 py-2 text-left transition ${
+                              active
+                                ? "border-[#1B4D3E] bg-[#E9F0ED]/70 text-[#1B4D3E]"
+                                : "border-[#E2DDD3] bg-[#F6F4EF]/70 text-[#57534E] hover:border-[#CFC8BA] hover:text-[#181816]"
+                            }`}
+                          >
+                            <MaskStyleSwatch style={preset.id} />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-[11px] font-medium leading-tight">
+                                {preset.label}
+                              </div>
+                              <div className="mt-0.5 truncate text-[10px] text-[#8C857B]">
+                                {preset.desc}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isFaceMasking}
+                        onClick={() => {
+                          void handleAutoFaceMask();
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 rounded bg-[#1B4D3E] px-2.5 py-2 text-[11px] font-medium text-[#FCFBF8] transition hover:bg-[#143A2F] disabled:opacity-60"
+                      >
+                        {isFaceMasking ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <ScanFace className="h-3.5 w-3.5" />
+                        )}
+                        <span>{isFaceMasking ? "识别中..." : "人脸一键贴"}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleAddCenterMask}
+                        className="inline-flex items-center justify-center gap-1 rounded border border-[#D5CFC3] bg-[#FCFBF8] px-2.5 py-2 text-[11px] font-medium text-[#181816] transition hover:border-[#181816]"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>居中放置</span>
+                      </button>
+                    </div>
+
+                    {faceMaskNotice && (
+                      <p className="border-l-2 border-[#1B4D3E] bg-[#E9F0ED]/65 px-2.5 py-1.5 text-[11px] text-[#1B4D3E]">
+                        {faceMaskNotice}
+                      </p>
+                    )}
+
+                    <p className="text-[11px] leading-relaxed text-[#78716C]">
+                      点击或框选画布直接放置口罩；选中后可拖动移动、拉四角缩放、拖顶部橙点旋转，按 Delete 删除。
+                    </p>
+
+                    {selectedMaskAction?.mask && (
+                      <div className="space-y-3 border-t border-[#E2DDD3] pt-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-medium text-[#181816]">
+                            当前选中微调
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              removeActionById(selectedMaskAction.id);
+                              setSelectedActionId(null);
+                            }}
+                            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#B42318] transition hover:bg-[#FDF2F2]"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>删除</span>
+                          </button>
+                        </div>
+
+                        <div>
+                          <div className="mb-1 flex items-center justify-between text-[11px]">
+                            <span className="text-[#57534E]">贴纸宽度</span>
+                            <span className="font-mono font-medium text-[#181816] tabular-nums">
+                              {Math.round(selectedMaskAction.mask.width)}px
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={32}
+                            max={Math.max(480, Math.round((imageMeta?.width ?? 960) * 0.75))}
+                            value={Math.round(selectedMaskAction.mask.width)}
+                            onChange={(e) => {
+                              const nextW = Number(e.target.value);
+                              updateActionById(selectedMaskAction.id, (act) => {
+                                if (!act.mask) return act;
+                                const ratio = act.mask.height / Math.max(1, act.mask.width);
+                                return {
+                                  ...act,
+                                  mask: {
+                                    ...act.mask,
+                                    width: nextW,
+                                    height: Math.max(18, nextW * ratio),
+                                  },
+                                };
+                              });
+                            }}
+                            className="w-full accent-[#1B4D3E]"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="mb-1 flex items-center justify-between text-[11px]">
+                            <span className="text-[#57534E]">旋转角度</span>
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono font-medium text-[#181816] tabular-nums">
+                                {Math.round((selectedMaskAction.mask.rotation * 180) / Math.PI)}°
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateActionById(selectedMaskAction.id, (act) =>
+                                    act.mask ? { ...act, mask: { ...act.mask, rotation: 0 } } : act,
+                                  )
+                                }
+                                className="text-[10px] text-[#1B4D3E] hover:underline"
+                              >
+                                归正
+                              </button>
+                            </div>
+                          </div>
+                          <input
+                            type="range"
+                            min={-180}
+                            max={180}
+                            value={Math.round((selectedMaskAction.mask.rotation * 180) / Math.PI)}
+                            onChange={(e) => {
+                              const deg = Number(e.target.value);
+                              updateActionById(selectedMaskAction.id, (act) =>
+                                act.mask
+                                  ? {
+                                      ...act,
+                                      mask: { ...act.mask, rotation: (deg * Math.PI) / 180 },
+                                    }
+                                  : act,
+                              );
+                            }}
+                            className="w-full accent-[#1B4D3E]"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </motion.div>
             )}
           </AnimatePresence>
@@ -1137,6 +1813,20 @@ export function MosaicEditor() {
             >
               <Brush className="h-4 w-4" />
               <span>涂抹</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSelectTool("mask")}
+              title="口罩贴纸（支持手动放置、自由缩放旋转与人脸一键贴合）"
+              className={`flex h-11 w-12 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] font-medium transition ${
+                manualEnabled && toolShape === "mask"
+                  ? "bg-[#1B4D3E] text-[#FCFBF8] shadow-[0_1px_2px_rgba(24,24,22,0.12)]"
+                  : "text-[#57534E] hover:bg-[#EFECE4]/80 hover:text-[#181816]"
+              }`}
+            >
+              <MaskToolIcon className="h-4 w-4" />
+              <span>口罩</span>
             </button>
 
             <div className="mx-0.5 h-6 w-px bg-[#E2DDD3] lg:mx-0 lg:my-0.5 lg:h-px lg:w-7" />

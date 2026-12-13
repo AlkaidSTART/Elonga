@@ -178,7 +178,7 @@ export function ImageStudioWorkspace() {
                 </h2>
               </div>
               <p className="mt-2 pl-7 text-xs leading-relaxed text-[#57534E]">
-                自动识别现场照片中的手机号、单据编号、人脸与二维码；支持柔焦模糊、像素马赛克与纯色遮盖，并可手动圈选、框选或画笔微调。
+                自动识别现场照片中的手机号、单据编号、人脸与二维码；支持柔焦模糊、像素马赛克、纯色遮盖与口罩贴纸，并可手动圈选、框选、涂抹或人脸一键贴口罩微调。
               </p>
             </div>
 
